@@ -2,12 +2,20 @@ Package: scMAGeCK
 Type: Package
 Title: Identify genes associated with multiple expression phenotypes in single-cell CRISPR screening data
 Version: 0.99.2
-Date: 2026-11-23
+Date: 2026-12-11
 Authors@R: c(
     person("Wei", "Li", email = "li.david.wei@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-2163-7903")),
     person("Xiaolong", "Cheng", email = "xiaolongcheng1120@gmail.com", role = "aut"),
-    person("Lin", "Yang", role = "aut"))
+    person("Lin", "Yang", role = "aut"),
+    person("Han", "Xu", role = "ctb",
+           comment = "Original author of the RRA C++ code (src/)"),
+    person("Dana-Farber Cancer Institute", role = "cph",
+           comment = "Copyright holder of RRA.cpp, math_api.*, words.* (src/)"),
+    person("Steve", "Park", role = "ctb",
+           comment = "Author of rngs.* and rvgs.* (src/)"),
+    person("Dave", "Geyer", role = "ctb",
+           comment = "Author of rngs.* and rvgs.* (src/)"))
 Description: scMAGeCK is a computational model to identify genes associated
     with multiple expression phenotypes from CRISPR screening coupled with
     single-cell RNA sequencing data (e.g. CROP-seq, Perturb-seq). It provides

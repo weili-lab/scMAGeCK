@@ -26,10 +26,9 @@ Genes whose expressions are to be tested. Multiple genes can be provided,
 separated by ",". For example, "MKI67,TP53"
 }
   \item{RRAPATH}{
-Deprecated and retained only for backward compatibility. Since version 1.5.1
-the RRA algorithm is built into the package through Rcpp, so no external
-executable is needed. A path supplied here that does not exist on disk is
-ignored and the built-in implementation is used.
+Deprecated and ignored; retained only for backward compatibility. Since
+version 1.5.1 the RRA algorithm is built into the package through Rcpp, so no
+external executable is needed, and any value supplied here has no effect.
 }
   \item{LABEL}{
 The label of the output file.
@@ -57,9 +56,9 @@ See assign_cell_identity for more details.
 A GMT text file. The format must be as follows: (1) Column 1: name of gene set;
 (2) Column 2: empty, or information about the gene set, e.g. its source;
 (3) Column 3 and onwards: ids of genes belonging to a particular gene set. 
-Note that if you don't set the parameter "SAVEPATH", this parameter would create a 
-folder called "GENE_SET"" in the current working directory to store the results from 
-applying RRA program to do gene set analysis.
+The results for each gene set are written to a file named
+\code{<gene set>_RRA.txt} in a folder called \code{GENE_SET} that is created
+inside \code{SAVEPATH}.
 Reference: http://software.broadinstitute.org/cancer/software/gsea/wiki/index.php/Data_formats
 }
  \item{SLOT}{

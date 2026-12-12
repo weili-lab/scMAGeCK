@@ -26,16 +26,16 @@ identity collection step.
 }
  \item{sgRNA}{
 Generate whole sgRNAs distribution when sgRNA = NULL, add sgRNAs to see the specific 
-sgRNA distribution. Mutiple sgRNAs can be provided, separated by ",". For example, "APC,TP53".
+sgRNA distribution. Multiple sgRNAs can be provided, separated by ",". For example, "APC,TP53".
 }
  \item{GENE}{
-Genes whose expressions are to be compared under different cell coditions. 
-Mutiple genes can be provided, as a vector or as a string separated by ",". 
+Genes whose expressions are to be compared under different cell conditions. 
+Multiple genes can be provided, as a vector or as a string separated by ",". 
 For example, "APC,TP53". 
-when provide mutiple genes, it would show the average gene expression. 
+when provide multiple genes, it would show the average gene expression. 
 }
  \item{CONTROL}{
-Set up the sepecifc clusters to compare the gene expression. it would compare gene
+Set up the specific clusters to compare the gene expression. it would compare gene
 expression across the dataset when CONTROL = NULL.
 }
  \item{GROUP2}{

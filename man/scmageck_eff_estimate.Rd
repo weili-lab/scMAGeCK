@@ -1,10 +1,12 @@
 \name{scmageck_eff_estimate}
 \alias{scmageck_eff_estimate}
 \title{
-	Detect heterogenous perturbation responses from Perturb-seq using perturbation-response score (PS) 
+Detect heterogeneous perturbation responses using the perturbation-response score (PS)
 }
 \description{
-"This function uses constrained linear least squares to calculate perturbation-rsponse score (PS), which measures heterogenous perturbation effects from single-cell CRISPR screens (e.g., Perturb-seq, CROP-seq)."
+Use constrained linear least squares to calculate the perturbation-response
+score (PS), which measures heterogeneous perturbation effects in single-cell
+CRISPR screens (e.g., Perturb-seq, CROP-seq).
 }
 \usage{
 scmageck_eff_estimate(
@@ -51,7 +53,7 @@ scmageck_eff_estimate(
   \item{scale_factor}{
   The upper bound of the constraints. Must be a positive value.
   Default 3. Assign a higher value for a more continuous distribution
-  of the signa scores.
+  of the signature scores.
   }
   \item{target_gene_min}{
   The minimum number of genes selected for target genes. If DEG analysis does not provide enough number of genes that reach this number, the algorithm will iteratively (at most 3 times) decrease LFC threshold to select more genes.  
@@ -81,7 +83,7 @@ scmageck_eff_estimate(
   Default: NULL
   }
   \item{lambda}{
-  Sparse penalty (similar with the lambda value in LASSO reguession). Must be non-negative. 
+  Sparse penalty (similar to the lambda value in LASSO regression). Must be non-negative. 
   Default: 0
   }
   \item{background_correction}{
@@ -101,11 +103,16 @@ scmageck_eff_estimate(
 
 }
 \value{
-Returns a list of several items:
-  eff_matrix: the PS score matrix containing the PS scores of each cells for each perturbed gene
-  rds:   the R object if subset_rds is set as TRUE
-  optimization_matrix: the matrix used for actually performing the constrained optimizaiton
-  target_gene_search_result: the results of target gene search for each perturbed gene
+A list with the following elements:
+  \item{eff_matrix}{The PS matrix, containing the PS of each cell for each
+    perturbed gene.}
+  \item{rds}{The Seurat object with the PS added to its metadata. If
+    \code{subset_rds = TRUE}, it contains only cells that express guides
+    targeting the perturbed genes or the negative controls.}
+  \item{optimization_matrix}{The matrices used in the constrained
+    optimization.}
+  \item{target_gene_search_result}{The results of the target gene search for
+    each perturbed gene.}
 }
 \examples{
     # set the BARCODE and RDS file path

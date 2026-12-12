@@ -1,3 +1,25 @@
+# scMAGeCK 0.99.2
+
+Bioconductor review, round 2 (packaging, namespace and documentation; no
+change in behaviour).
+
+* `DESCRIPTION`: `Depends: R (>= 4.6.0)`; maintainer ORCID; `BiocStyle` added to
+  Suggests; authors and copyright holder of the bundled RRA C++ code credited.
+* `NAMESPACE`: blanket `import(Seurat)`, `import(ggplot2)` and `import(utils)`
+  replaced with selective `importFrom()`. Added the previously missing
+  `DefaultAssay<-` (Seurat) and `plot` (graphics) imports.
+* Removed the build products `inst/doc/` and `vignettes/scMAGeCK.html` from
+  version control.
+* Vignette: uses `BiocStyle::html_document`; new Installation section; removed
+  the instructions to build an external RRA executable (RRA is built in);
+  hand-pasted RRA and LR result tables replaced by evaluated output; the LR
+  output section now describes the returned list.
+* Man pages: removed leftover `echo "..."` text and outdated `RRAPATH`
+  instructions; `RRAPATH` documented as ignored; `scmageck_eff_estimate`
+  `\value` uses `\item`; the `selectPlot` RRA example now runs; typo fixes.
+* Added an R-universe GitHub Actions workflow that runs the Bioconductor
+  build and checks (including BiocCheck) on every push and pull request.
+
 # scMAGeCK 0.99.1
 
 * BiocCheck cleanup for Bioconductor review: runnable examples added to

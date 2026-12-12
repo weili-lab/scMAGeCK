@@ -17,7 +17,8 @@ export(selectPlot)
 # ggplot2 and utils attached several hundred names, which makes it impossible
 # to tell what the package actually depends on and risks masking base
 # functions. The lists below were derived from the symbols used in
-# call position in R/, so they are what the package needs and nothing more.
+# call position in R/, plus replacement functions (`f(x) <- value`, which a
+# call-position scan does not see), so they are what the package needs.
 
 importFrom(Rcpp, evalCpp)
 
@@ -27,6 +28,7 @@ importFrom(Seurat,
            Cells,
            CreateAssayObject,
            DefaultAssay,
+           "DefaultAssay<-",
            FeaturePlot,
            FetchData,
            FindMarkers,
@@ -68,6 +70,8 @@ importFrom(ggplot2,
            xlim,
            ylab,
            ylim)
+
+importFrom(graphics, plot)
 
 importFrom(stats, p.adjust, quantile, runif)
 

@@ -51,18 +51,19 @@ Lower quality could improve the sensitivity but reduce accuracy.
   can be generated for the requested inputs.
 }
 \examples{
-    ### by using RRA test, take MKI67 for example
-    ### only works if you have RRA installed
-    #selectPlot(RRA_re1 = rra_result, CUTOFF = 0.05, QUALITY = 10, ADJ = "fdr", TYPE = "rra")
-    
-    ### by using LR test, take MKI67 for example
-    
     ### BARCODE file contains cell identity information, generated from the cell identity collection step
     BARCODE <- system.file("extdata","barcode_rec.txt",package = "scMAGeCK")
-    
+
     ### RDS can be a Seurat object or local RDS file path that contains the scRNA-seq dataset
     RDS <- system.file("extdata","singles_dox_mki67_v3.RDS",package = "scMAGeCK")
 
+    ### selection plot from the RRA test, taking MKI67 as an example
+    rra_result <- scmageck_rra(BARCODE=BARCODE, RDS=RDS, GENE="MKI67",
+                               LABEL='dox_mki67', NEGCTRL=NULL, KEEPTMP=FALSE,
+                               PATHWAY=FALSE, SAVEPATH=NULL)
+    selectPlot(RRA_re1 = rra_result, CUTOFF = 0.05, QUALITY = 10, ADJ = "fdr", TYPE = "rra")
+
+    ### selection plot from the LR test, taking MKI67 as an example
     \donttest{
     lr_result <- scmageck_lr(BARCODE=BARCODE, RDS=RDS, LABEL='dox_scmageck_lr', SIGNATURE = NULL,
             NEGCTRL = 'NonTargetingControlGuideForHuman', PERMUTATION = 1000, SAVEPATH=NULL, LAMBDA=0.01)
