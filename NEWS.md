@@ -4,7 +4,13 @@ Bioconductor review, round 2 (packaging, namespace and documentation; no
 change in behaviour).
 
 * `DESCRIPTION`: `Depends: R (>= 4.6.0)`; maintainer ORCID; `BiocStyle` added to
-  Suggests; authors and copyright holder of the bundled RRA C++ code credited.
+  Suggests; authors and copyright holders credited (Dana-Farber Cancer
+  Institute for the RRA code from MAGeCK; Children's National Hospital and
+  University of Maryland).
+* Licensing: the bundled RRA C++ sources from MAGeCK (BSD-licensed) carried
+  "All rights reserved" headers; they now state that they are distributed
+  under the package's BSD 2-Clause License. `LICENSE` lists all copyright
+  holders.
 * `NAMESPACE`: blanket `import(Seurat)`, `import(ggplot2)` and `import(utils)`
   replaced with selective `importFrom()`. Added the previously missing
   `DefaultAssay<-` (Seurat) and `plot` (graphics) imports.

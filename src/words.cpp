@@ -3,7 +3,11 @@
  *	Word manipulations
  *
  *  Created by Han Xu on 10/12/12.
- *  Copyright 2012 Dana Farber Cancer Institute. All rights reserved.
+ *  Copyright 2012 Dana-Farber Cancer Institute.
+ *
+ *  Part of MAGeCK (https://sourceforge.net/projects/mageck/), which is
+ *  released under the BSD license. Distributed with scMAGeCK under the
+ *  BSD 2-Clause License; see the LICENSE file of the scMAGeCK package.
  *
  */
 

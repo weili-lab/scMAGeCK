@@ -4,7 +4,13 @@
  *
  *  Created by Han Xu and Wei Li.
  *  Modified by Wei Li.
- *  Copyright 2017 Dana Farber Cancer Institute. All rights reserved.
+ *  Copyright 2017 Dana-Farber Cancer Institute.
+ *  Modifications for scMAGeCK copyright Children's National Hospital and
+ *  University of Maryland.
+ *
+ *  Part of MAGeCK (https://sourceforge.net/projects/mageck/), which is
+ *  released under the BSD license. Distributed with scMAGeCK under the
+ *  BSD 2-Clause License; see the LICENSE file of the scMAGeCK package.
  *
  */
 #include "math_api.h"
