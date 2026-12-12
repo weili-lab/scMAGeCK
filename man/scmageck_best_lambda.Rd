@@ -30,7 +30,7 @@ scmageck_best_lambda(
   A sequence of lambda values to test. Defaults to 10^seq(-3, 3, length = 10).
   }
   \item{pseudogene_label}{
-  A character string to be used as a pseudogene to evaluate the false positive rate. The defalut value for pseudogene_label is PSEUDO_GENE.
+  A character string to be used as a pseudogene to evaluate the false positive rate. The default value for pseudogene_label is PSEUDO_GENE.
   }
   \item{pseudogene_num}{
   An integer value indicating the number of cells that should be selected as pseudogenes for false positive rate evaluation. The default value for pseudogene_num is 250.
@@ -40,7 +40,7 @@ scmageck_best_lambda(
 The output of the function is a data frame containing the lambda value and the corresponding false positive rate on the negative control samples. Additionally, the function generates a plot showing the relationship between lambda and the false positive rate.
 }
 \seealso{
-\code{\link{scmageck_eff_estimate}} \href{https://bitbucket.org/weililab/scmageck/src/master/}{scMAGeCK BitBucket}
+\code{\link{scmageck_eff_estimate}} \href{https://github.com/weili-lab/scMAGeCK}{scMAGeCK on GitHub}
 }
 \examples{
     RDS <- system.file("extdata", "singles_dox_mki67_v3.RDS", package = "scMAGeCK")

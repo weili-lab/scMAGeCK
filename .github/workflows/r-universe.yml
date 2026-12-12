@@ -1,0 +1,16 @@
+# Builds and checks the package the way the Bioconductor submission builder
+# (R-universe, bioc universe) does, including BiocCheck, on every push and PR.
+# See https://docs.r-universe.dev/bioconductor/
+name: Test R-universe
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    name: R-universe testing
+    uses: r-universe-org/workflows/.github/workflows/build.yml@v3
+    with:
+      universe: bioc
+      organization: bioconductor # for BiocCheck checks
