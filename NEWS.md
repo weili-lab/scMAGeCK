@@ -8,8 +8,13 @@ Bioconductor review, round 2 (R code). In progress.
   command-line-style argument vector, wrote a result file, and R read it back
   and deleted the files with `system("rm")`. It is now called through a
   single Rcpp function that takes R vectors and returns the results, with no
-  files and no console output. Results are unchanged: identical to 0.99.2,
-  including the fixed seed of the permutation null.
+  files and no console output.
+* The RRA permutation null now draws from R's random number generator
+  instead of a private generator with a fixed seed, so results follow
+  `set.seed()`. RRA scores (`lo_value`) are unchanged; p-values and FDRs
+  differ from 0.99.2 within Monte Carlo error (on the package's example data,
+  by at most 0.006 in p). Before this switch, the new code was checked to
+  give results identical to 0.99.2.
 * Fixed a crash (or, at best, wrong p-values) when one R session ran RRA with a
   negative control gene and later without one: the old C++ code kept the
   control list in global state between calls. A control gene with no cells

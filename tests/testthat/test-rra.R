@@ -50,3 +50,19 @@ test_that("rra_core rejects invalid input", {
     expect_error(scMAGeCK:::rra_core(c(1, 2), 1:2, c(1L, 1L), 1L,
         integer(0), FALSE, 1.5, 10000L), "max_percentile")
 })
+
+test_that("RRA p-values follow set.seed()", {
+    set.seed(5)
+    d <- simulate_rra_input()
+    run <- function(seed) {
+        set.seed(seed)
+        scMAGeCK:::get_rank_tables_from_rra(d$values, d$bc,
+            negctrlgenelist = "NTC")
+    }
+    a <- run(1)
+    expect_identical(run(1), a)
+    b <- run(2)
+    expect_identical(b$lo_value.low, a$lo_value.low)
+    expect_false(identical(b$p.low, a$p.low))
+    expect_equal(b$p.low, a$p.low, tolerance = 0.05)
+})

@@ -34,25 +34,6 @@
 // half-width of the window used to match a value in a sorted array
 #define MATCH_EPS 0.000000001
 
-// Multiplicative linear congruential generator (Lehmer / Park-Miller,
-// multiplier 48271, modulus 2^31 - 1), as in MAGeCK's rngs.c. Stream 0 is
-// seeded with 123456 on every call, so results do not depend on R's RNG.
-class LehmerRng {
-public:
-  explicit LehmerRng(long seed) : state(seed % MODULUS) {}
-  double uniform() {
-    const long q = MODULUS / MULTIPLIER;
-    const long r = MODULUS % MULTIPLIER;
-    long t = MULTIPLIER * (state % q) - r * (state / q);
-    state = (t > 0) ? t : t + MODULUS;
-    return (double) state / MODULUS;
-  }
-private:
-  static const long MODULUS = 2147483647;
-  static const long MULTIPLIER = 48271;
-  long state;
-};
-
 // Lo-value (RRA score) of a set of percentiles: the minimum over the ranks k
 // of the beta CDF P(U_(k) <= x_(k)), taken over the percentiles that pass
 // the [minPercentile, maxPercentile] filter. Sorts `pct` in place.
@@ -199,7 +180,6 @@ Rcpp::List rra_core(Rcpp::NumericVector values, Rcpp::IntegerVector member_item,
   for (int g = 0; g < n_groups; g++) {
     if (!skipped[g]) sizes[itemNum[g]]++;
   }
-  LehmerRng rng(123456);
   std::vector<double> null(nNull);
   bool haveNull = false;
   tmp.assign(std::max(maxItemNum, max_perm_size), 0.0);
@@ -211,7 +191,8 @@ Rcpp::List rra_core(Rcpp::NumericVector values, Rcpp::IntegerVector member_item,
       for (int r = 0; r < nNull; r++) {
         if ((r & 1023) == 0) Rcpp::checkUserInterrupt();
         for (int k = 0; k < permSize; k++) {
-          double u = rng.uniform();
+          // R's generator: set.seed() makes the null reproducible
+          double u = R::unif_rand();
           if (useControl) {
             int idx = (int)(nControl * u);
             if (idx >= nControl) idx = nControl - 1;
