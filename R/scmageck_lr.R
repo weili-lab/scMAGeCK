@@ -1,5 +1,5 @@
 scmageck_lr <- function(BARCODE, RDS, NEGCTRL, SELECT_GENE = NULL, LABEL = NULL, PERMUTATION = NULL,
-    SIGNATURE = NULL, SAVEPATH = "./", LAMBDA = 0.01, GENE_FRAC = 0.01, SLOT = 'scale.data') {
+    SIGNATURE = NULL, SAVEPATH = NULL, LAMBDA = 0.01, GENE_FRAC = 0.01, SLOT = 'scale.data') {
   if (!is.null(LABEL)) {
     data_label = LABEL
   } else {
@@ -86,11 +86,16 @@ scmageck_lr <- function(BARCODE, RDS, NEGCTRL, SELECT_GENE = NULL, LABEL = NULL,
       sig_pval = Amat_sig_lst[[2]]
       sig_re <- getsigresult(signature_score = sig_score, signature_pval = sig_pval)
       sig_re$Fdr <- p.adjust(sig_re$p_value, method = "fdr")
-      write.table(data.frame(sig_re), file = file.path(SAVEPATH, paste(data_label, "_signature.txt", sep = "")),
-                  sep = "\t", quote = FALSE, row.names = FALSE)
+      if (!is.null(SAVEPATH)) {
+        write.table(data.frame(sig_re), file = file.path(SAVEPATH, paste(data_label, "_signature.txt", sep = "")),
+                    sep = "\t", quote = FALSE, row.names = FALSE)
+      }
       return(list(sig_result=data.frame(sig_re),
              regression_matrix=list(Xmat=Xmat,Ymat=sig_mat)))
     }
+    warning("None of the gene signatures was found in the expression matrix.",
+      call. = FALSE)
+    return(NULL)
   } else {
     # remove values in Y mat
     Amat_pm_lst = getsolvedmatrix_with_permutation_cell_label(Xmat, Ymat, lambda = LAMBDA, npermutation = n_permutation)

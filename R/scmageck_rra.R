@@ -1,5 +1,7 @@
 scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCTRL = NULL, SIGNATURE = NULL,
-    KEEPTMP = FALSE, PATHWAY = FALSE, SAVEPATH = "./",ASSIGNMETHOD='largest', SLOT = 'scale.data') {
+    KEEPTMP = FALSE, PATHWAY = FALSE, SAVEPATH = NULL, ASSIGNMETHOD = c('largest', 'unique'),
+    SLOT = 'scale.data') {
+  ASSIGNMETHOD <- match.arg(ASSIGNMETHOD)
   # RRA is built in since v1.5.1 and runs in memory since 0.99.3: an
   # external RRA program and temporary files are no longer used.
   if (!is.null(RRAPATH)) {
@@ -94,85 +96,91 @@ scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCT
   #scalef = GetAssayData(object = targetobj, slot = "scale.data")
   scalef=getscaledata(targetobj,slot=SLOT)
   
-  # get the gene set from GMT file ####
+  # run RRA on one expression vector (one value per cell)
+  run_rra <- function(texp) {
+    texp <- sort(texp)
+    texp_withg <- texp[names(texp) %in% rownames(bc_dox_uq) &
+      !is.na(bc_dox_uq[names(texp), "barcode"])]
+    get_rank_tables_from_rra(texp_withg, bc_dox_uq, negctrlgenelist = negctrl_gene)
+  }
+  save_table <- function(tab, file) {
+    if (!is.null(SAVEPATH) && !is.null(tab)) {
+      dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+      write.table(tab, file = file, sep = "\t", quote = FALSE, row.names = FALSE)
+    }
+  }
+  # stack per-target tables, adding the target as the first column
+  stack_tables <- function(tabs, column) {
+    tabs <- tabs[!vapply(tabs, is.null, logical(1))]
+    if (length(tabs) == 0) {
+      return(NULL)
+    }
+    out <- do.call(rbind, lapply(names(tabs), function(nm) {
+      tab <- tabs[[nm]]
+      cbind(stats::setNames(data.frame(rep(nm, nrow(tab))), column), tab)
+    }))
+    rownames(out) <- NULL
+    out
+  }
+
   if (!is.null(SIGNATURE)) {
-    newdir <- paste0("GENE_SET")
-    dir.create(file.path(SAVEPATH, newdir))
-    cwd <- getwd()
-    setwd(file.path(SAVEPATH, newdir))
+    # test gene signatures from a GMT file ####
     gmt <- read.delim(SIGNATURE, header = FALSE)
     gmt <- t(as.matrix(gmt))
     colnames(gmt) <- gmt[1, ]
-    gmt <- gmt[-1:-2, ]
+    gmt <- gmt[-1:-2, , drop = FALSE]
     message(paste("Total signature records:", ncol(gmt)))
-    for (num in (seq_len(ncol(gmt)))) {
-        GENE <- gmt[, num]
-        GENE <- as.character(subset(GENE, GENE != ""))
-        message(paste("Target gene_signature:", colnames(gmt)[num]))
-        if (!any(GENE %in% rownames(scalef))) {  # identify whether the genome is mouse or human
-            GENE <- capitalize(tolower(GENE)) 
-        if (!any(GENE %in% rownames(scalef))) {
-            message(paste("This gene signature is not found in expression list."))
-            next
-        }
+    tabs <- list()
+    for (sig in colnames(gmt)) {
+      GENE <- as.character(gmt[, sig])
+      GENE <- GENE[!is.na(GENE) & GENE != ""]
+      message(paste("Target gene_signature:", sig))
+      if (!any(GENE %in% rownames(scalef))) {
+        # mouse gene symbols: capitalise only the first letter
+        GENE <- capitalize(tolower(GENE))
       }
       GENE <- GENE[GENE %in% rownames(scalef)]
       if (length(GENE) < 2) {
-          message("This gene signature is not found in expression list.")
-          next
-      } else {
-        texp = colMeans(scalef[GENE, ])
-        texp = sort(texp)
-        texp_withg = texp[names(texp) %in% rownames(bc_dox_uq) & !is.na(bc_dox_uq[names(texp), "barcode"])]
-        other_table = get_rank_tables_from_rra(texp_withg, bc_dox_uq, negctrlgenelist = negctrl_gene)
+        message("This gene signature is not found in expression list.")
+        next
       }
-      if(!is.null(SAVEPATH)){
-        write.table(other_table, file = file.path(paste(colnames(gmt)[num], "_RRA.txt",
-            sep = "")), sep = "\t", quote = FALSE, row.names = FALSE)
+      tabs[[sig]] <- run_rra(colMeans(as.matrix(scalef[GENE, , drop = FALSE])))
+      if (!is.null(SAVEPATH)) {
+        save_table(tabs[[sig]], file.path(SAVEPATH, "GENE_SET",
+          paste0(sig, "_RRA.txt")))
       }
     }
-    setwd(cwd)
-  } else {
-      #test target genes ####
-      target_gene_list = strsplit(GENE, ",")[[1]]
-      message(paste("Target gene:", paste(target_gene_list, collapse = ";")))
-      
-    if (ispathway == TRUE) {
-        for (target_gene in target_gene_list) {
-            if (!target_gene %in% rownames(scalef)) {
-                message(paste("Error: gene ", target_gene, " not in expression list."))
-                quit()
-            }
-        }
-        texp = colMeans(scalef[target_gene_list, ])
-        texp = sort(texp)
-        texp_withg = texp[names(texp) %in% rownames(bc_dox_uq) & !is.na(bc_dox_uq[names(texp), "barcode"])]
-        other_table = get_rank_tables_from_rra(texp_withg, bc_dox_uq, negctrlgenelist = negctrl_gene)
-        if (!is.null(SAVEPATH)) {
-            write.table(other_table, file = file.path(SAVEPATH, paste(data_label, "_PATHWAY", "_RRA.txt", 
-                sep = "")), sep = "\t", quote = FALSE, row.names = FALSE)
-        }
-        return(other_table)
-    } else {
-        # treat genes separately
-        for (target_gene in target_gene_list) {
-            if (!target_gene %in% rownames(scalef)) {
-                message(paste("Warning: gene ", target_gene, " not in expression list."))
-                next
-            } else {
-                message(paste("Testing gene ", target_gene, "..."))
-            }
-            texp = scalef[target_gene, ]
-            texp = sort(texp)
-            texp_withg = texp[names(texp) %in% rownames(bc_dox_uq) & !is.na(bc_dox_uq[names(texp), "barcode"])]
-            other_table = get_rank_tables_from_rra(texp_withg, bc_dox_uq, negctrlgenelist = negctrl_gene)
-            if (!is.null(SAVEPATH)) {
-                write.table(other_table, file = paste(SAVEPATH, data_label, "_", target_gene, "_RRA.txt",
-                  sep = ""), sep = "\t" ,quote = FALSE, row.names = FALSE)
-            }
-            return(other_table)
-       }
-     }
-   }
+    return(stack_tables(tabs, "gene_set"))
+  }
+
+  target_gene_list <- strsplit(GENE, ",")[[1]]
+  message(paste("Target gene:", paste(target_gene_list, collapse = ";")))
+  if (isTRUE(ispathway)) {
+    # test the averaged expression of all genes ####
+    missing <- setdiff(target_gene_list, rownames(scalef))
+    if (length(missing) > 0) {
+      stop("Gene(s) not in the expression matrix: ", paste(missing, collapse = ", "))
+    }
+    other_table <- run_rra(colMeans(as.matrix(scalef[target_gene_list, , drop = FALSE])))
+    if (!is.null(SAVEPATH)) {
+      save_table(other_table, file.path(SAVEPATH, paste0(data_label, "_PATHWAY_RRA.txt")))
+    }
+    return(other_table)
+  }
+  # test each gene separately ####
+  tabs <- list()
+  for (target_gene in target_gene_list) {
+    if (!target_gene %in% rownames(scalef)) {
+      warning("Gene ", target_gene, " not in the expression matrix; skipped.",
+        call. = FALSE)
+      next
+    }
+    message(paste("Testing gene ", target_gene, "..."))
+    tabs[[target_gene]] <- run_rra(scalef[target_gene, ])
+    if (!is.null(SAVEPATH)) {
+      save_table(tabs[[target_gene]], file.path(SAVEPATH,
+        paste0(data_label, "_", target_gene, "_RRA.txt")))
+    }
+  }
+  stack_tables(tabs, "target_gene")
 }
-TRUE

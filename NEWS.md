@@ -21,8 +21,23 @@ Bioconductor review, round 2 (R code). In progress.
   probability-weighted score, a second permutation scheme, the separate
   random-number library and `rcpp_hello_world()`): about 2,700 lines of C++
   down to under 600.
+* `scmageck_rra()` with several genes in `GENE` (for example
+  `"MKI67,TP53"`) returned after the first gene; it now tests every gene and
+  returns one table, with the gene tested in a new first column,
+  `target_gene`. With `SIGNATURE` it returned the working directory (the
+  value of `setwd()`); it now returns the results, with the gene set in a
+  first column `gene_set`, and no longer changes the working directory. A
+  missing pathway gene now gives an error instead of calling `quit()`; a
+  missing gene in `GENE` gives a warning.
+* `scmageck_rra()` and `scmageck_lr()` no longer write files by default:
+  `SAVEPATH` now defaults to `NULL` (was `"./"`). `scmageck_lr()` with
+  `SIGNATURE` wrote its result even with `SAVEPATH = NULL`.
+* `scmageck_lr()` failed on Seurat v5 objects created with Seurat 5 or later
+  ("GetAssayData doesn't work for multiple layers in v5 assay").
+* `ASSIGNMETHOD` in `scmageck_rra()` is checked with `match.arg()`.
 * Added unit tests (testthat) for RRA, including a pure-R reference for the
-  RRA scores.
+  RRA scores, and for `scmageck_rra()` and `scmageck_lr()` on a simulated
+  Seurat v5 object.
 
 # scMAGeCK 0.99.2
 

@@ -35,6 +35,6 @@ NeedsCompilation: yes
 Depends: R (>= 4.6.0)
 Imports: Seurat (>= 5.0.0), ggplot2, stats, utils, methods, graphics, grDevices, Rcpp
 LinkingTo: Rcpp
-Suggests: knitr, rmarkdown, BiocStyle, testthat (>= 3.0.0)
+Suggests: knitr, rmarkdown, BiocStyle, testthat (>= 3.0.0), withr, Matrix
 VignetteBuilder: knitr
 Config/testthat/edition: 3
