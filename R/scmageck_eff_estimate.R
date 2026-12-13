@@ -22,6 +22,7 @@ scmageck_eff_estimate<-function(rds_object, bc_frame, perturb_gene, non_target_c
   if (is.character(bc_frame)) {
     bc_frame = read.table(bc_frame, header = TRUE, as.is = TRUE)
   } 
+  bc_frame$cell = match_cell_names(bc_frame$cell, colnames(rds_object))
   # only consider cells that contains perturbed gene or negative controls
   if(DefaultAssay(rds_object)!='RNA'){
     warning('Your default assay is not RNA. Did you forget to set default assay?')

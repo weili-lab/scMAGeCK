@@ -79,19 +79,9 @@ scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCT
   # ensure the object is compatible with the installed Seurat version
   targetobj = UpdateSeuratObject(targetobj)
   # check if names are consistent
-  nmatch = sum(bc_dox[, 1] %in% colnames(x = targetobj))
-  if (nmatch == 0) {
-    message("Cell names in expression matrix and barcode file do not match. Try to remove possible trailing \"-1\"s...")
-    if (length(grep("-\\d$", bc_dox[, 1])) > 0) {
-      bc_dox[, 1] = sub("-\\d$", "", bc_dox[, 1])
-      bc_dox_uq[, 1] = sub("-\\d$", "", bc_dox_uq[, 1])
-      rownames(bc_dox_uq) = bc_dox_uq[, 1]
-    }
-    nmatch = sum(bc_dox[, 1] %in% colnames(x = targetobj))
-    if (nmatch == 0) {
-      stop("No cell names match in expression matrix and barcode file.")
-    }
-  }
+  bc_dox$cell = match_cell_names(bc_dox$cell, colnames(x = targetobj))
+  bc_dox_uq$cell = match_cell_names(bc_dox_uq$cell, colnames(x = targetobj))
+  rownames(bc_dox_uq) = bc_dox_uq$cell
   # run RRA ####
   #scalef = GetAssayData(object = targetobj, slot = "scale.data")
   scalef=getscaledata(targetobj,slot=SLOT)

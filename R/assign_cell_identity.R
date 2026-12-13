@@ -1,5 +1,6 @@
 # assign cell identity from barcode files
-assign_cell_identity <- function(BARCODE, RDS, ASSIGNMETHOD='unique') {
+assign_cell_identity <- function(BARCODE, RDS, ASSIGNMETHOD = c('unique', 'largest')) {
+  ASSIGNMETHOD <- match.arg(ASSIGNMETHOD)
 
   bc_dox = NULL
   if (is.character(BARCODE)) {
@@ -18,6 +19,7 @@ assign_cell_identity <- function(BARCODE, RDS, ASSIGNMETHOD='unique') {
   }
   # ensure the object is compatible with the installed Seurat version
   RDS = UpdateSeuratObject(RDS)
+  bc_dox$cell = match_cell_names(bc_dox$cell, colnames(RDS))
 
   if (ASSIGNMETHOD == "unique") {
 	  

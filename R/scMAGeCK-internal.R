@@ -7,6 +7,23 @@ capitalize <- function(x) {
     x
 }
 
+# Make the cell names of a barcode table match the cells of an object. If
+# none match, a trailing "-<digit>" (the 10x GEM well suffix, e.g. "-1") is
+# removed from the barcode names. Returns the (possibly renamed) cell names.
+match_cell_names <- function(cells, obj_cells) {
+    cells <- as.character(cells)
+    if (any(cells %in% obj_cells)) {
+        return(cells)
+    }
+    message("Cell names in expression matrix and barcode file do not match. ",
+        "Try to remove possible trailing \"-1\"s...")
+    stripped <- sub("-\\d$", "", cells)
+    if (!any(stripped %in% obj_cells)) {
+        stop("No cell names match in expression matrix and barcode file.")
+    }
+    stripped
+}
+
 # Column names used in non-standard evaluation (ggplot2 aes(), subset(),
 # with(), etc.).
 utils::globalVariables(c(

@@ -48,6 +48,16 @@ Bioconductor review, round 2 (R code). In progress.
 * Messages from `scmageck_eff_estimate()` and target-gene selection used
   `warnings()`, which prints the last warnings instead of raising one; they
   are now warnings.
+* `scmageck_best_lambda()` failed with "No cells found" on the package's
+  example data, as did `assign_cell_identity()` silently (every cell got
+  `NA`): barcode files from 10x Genomics name cells with a trailing `-1` that
+  the Seurat object may not use. All functions now share one cell-name
+  matching step that removes the suffix when no names match.
+* `scmageck_best_lambda()` drew its pseudogene cells from all cells instead
+  of the non-targeting control cells, as described; it now samples control
+  cells only, uses `message()` instead of `print()`, and stops with a clear
+  error if the object has no `gene` metadata.
+* `ASSIGNMETHOD` in `assign_cell_identity()` is checked with `match.arg()`.
 * Removed eight unused internal functions (`plot_gi_genes`,
   `plot_single_genes`, `sel_lr`, `sel_rra`, `violin_plot`, `dis_grna`,
   `prepare_matrix_for_pair_reg`, `prepare_matrix_for_pair_reg_indmat`).

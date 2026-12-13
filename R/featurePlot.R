@@ -13,17 +13,7 @@ featurePlot <- function(RDS, TYPE = c("Dis", "Vln", "ECDF", "Den"), BARCODE = NU
     }
     
     # check if names are consistent
-    nmatch = sum(bc_dox[, 1] %in% colnames(x = RDS))
-    if (nmatch == 0) {
-      message("Cell names in expression matrix and barcode file do not match. Try to remove possible trailing \"-1\"s...")
-      if (length(grep("-\\d$", bc_dox[, 1])) > 0) {
-        bc_dox[, 1] = sub("-\\d$", "", bc_dox[, 1])
-      }
-      nmatch = sum(bc_dox[, 1] %in% colnames(x = RDS))
-      if (nmatch == 0) {
-        stop("No cell names match in expression matrix and barcode file.")
-      }
-    }
+    bc_dox$cell = match_cell_names(bc_dox$cell, colnames(x = RDS))
     
     L <- unique(bc_dox$cell)
     output <- NULL
