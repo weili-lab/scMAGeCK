@@ -58,6 +58,11 @@ Bioconductor review, round 2 (R code). In progress.
   cells only, uses `message()` instead of `print()`, and stops with a clear
   error if the object has no `gene` metadata.
 * `ASSIGNMETHOD` in `assign_cell_identity()` is checked with `match.arg()`.
+* `guidematrix_to_triplet()` returned a table without the `gene` column that
+  every other function requires; a new argument `guide_to_gene` gives the
+  target gene of each guide (by default each guide is its own target). It
+  also referred to the input path instead of the loaded object when checking
+  cell names, and used the deprecated `dgTMatrix` class.
 * Removed eight unused internal functions (`plot_gi_genes`,
   `plot_single_genes`, `sel_lr`, `sel_rra`, `violin_plot`, `dis_grna`,
   `prepare_matrix_for_pair_reg`, `prepare_matrix_for_pair_reg_indmat`).
