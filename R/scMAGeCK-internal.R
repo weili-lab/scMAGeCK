@@ -8,11 +8,11 @@ capitalize <- function(x) {
 }
 
 # Column names used in non-standard evaluation (ggplot2 aes(), subset(),
-# with(), etc.) and default-argument placeholders.
+# with(), etc.).
 utils::globalVariables(c(
-    "Expression", "FDR", "Type", "UMAP_1", "UMAP_2", "cell", "cor_ctrl",
+    "Expression", "FDR", "Type", "cell", "dim_1", "dim_2", "cor_ctrl",
     "cor_target", "gene", "genes", "index", "label", "level", "markers",
     "ncell", "nscore", "number_gRNA", "p.high", "p.low", "padj",
-    "plot.type", "pscore", "sel_score1", "sel_score2", "select.type",
+    "pscore", "sel_score1", "sel_score2",
     "seurat_clusters", "sgRNA", "targetobj"
 ))

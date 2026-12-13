@@ -8,17 +8,20 @@ identify how many sgRNAs entered the cells, visualize the counts of sgRNAs distr
 gene regulation.
 }
 \usage{
-featurePlot(RDS, TYPE = plot.type, BARCODE = NULL, sgRNA = NULL, GENE = NULL, CONTROL = NULL, GROUP2=NULL,SLOT='data',palette = NULL, label.size = 3, axis.size = 12, title.size = 15, legend.text = 10, fill = "#56B4E9")
-
-plot.type
-# c("Dis", "Vln", "Den")
+featurePlot(RDS, TYPE = c("Dis", "Vln", "ECDF", "Den"), BARCODE = NULL,
+sgRNA = NULL, GENE = NULL, CONTROL = NULL, GROUP2 = NULL, SLOT = "data",
+palette = NULL, label.size = 3, axis.size = 12, title.size = 15,
+legend.text = 10, fill = "#56B4E9")
 }
 \arguments{
   \item{RDS}{
 RDS object from the pre-processRDS step
 }
   \item{TYPE}{
-Type of the plot.
+Type of the plot: \code{"Dis"}, number of sgRNAs per cell; \code{"Vln"} or
+\code{"ECDF"}, violin plot or cumulative distribution of the expression of
+\code{GENE} in cells with \code{sgRNA} versus control cells; \code{"Den"},
+density of cells with \code{sgRNA} on the UMAP embedding.
 }
   \item{BARCODE}{
 A txt file to include cell identity information, generated from the cell 
@@ -67,7 +70,6 @@ Fill colour.
 \value{
   A \code{ggplot} object with the requested plot (sgRNA distribution,
   violin/ECDF of gene expression by perturbation, or a density plot).
-  Returns \code{NULL} (with a message) if \code{TYPE} is not recognized.
 }
 \examples{
     ### BARCODE file contains cell identity information, generated from the cell identity collection step

@@ -9,10 +9,7 @@ RRA or LR test.
 }
 \usage{
 selectPlot(GENE = NULL, lr_result = NULL, CUTOFF = 0.05, ADJ = "fdr", 
-RRA_re1 = NULL, RRA_re2 = NULL, TYPE = select.type, QUALITY = 10)
-
-select.type
-#c("lr", "rra")
+RRA_re1 = NULL, RRA_re2 = NULL, TYPE = c("rra", "lr"), QUALITY = 10)
 
 }
 \arguments{

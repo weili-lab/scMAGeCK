@@ -42,30 +42,6 @@ pre_processRDS <- function(BARCODE, RDS, normalize = TRUE, scale = TRUE) {
   # replaced by assign_cell_identity function
   message(paste("Assigning cell identity with highest gRNA expressions (you can change it later by rerunning assign_cell_identity function"))
   targetobj = assign_cell_identity(bc_dox,targetobj,ASSIGNMETHOD='largest')
-  #message(paste("Integrating the information of sgRNA into RDS file"))
-  #L <- unique(bc_dox$cell)
-  #output <- NULL
-  #for (i in L) {
-  #  a <- nrow(subset(bc_dox, cell == i))
-  #  if (a > 1) {
-  #    m <- matrix(c(i, NA, NA), ncol = 3, dimnames = list(i, c("cell", "sgrna", "gene")))
-  #    output <- rbind(output, m) 
-  #  } else {
-  #    f <- subset(bc_dox, cell == i)
-  #    f <- f[, c("cell", "sgrna", "gene")]
-  #    output <- rbind(output, f)
-  #  }
-  #}
-  #row.names(output) <- output$cell #substitute the certain pattern
-  #output <- output[, -1]
-  
-  #merge the grna information into metadata
-  #mdata <- targetobj@meta.data
-  #mdata <- merge(mdata, output, by = 0, all = TRUE)
-  #row.names(mdata) <- mdata$Row.names
-  #mdata <- mdata[!is.na(mdata$orig.ident),]
-  #mdata <- mdata[, -1]
-  #targetobj@meta.data <- mdata
   
   # prepare sgRNA matrix
   message(paste("Creating sgRNA expression matrix"))
@@ -74,18 +50,6 @@ pre_processRDS <- function(BARCODE, RDS, normalize = TRUE, scale = TRUE) {
   colnames(bmatrix) <- unique(bc_dox$gene)
   celllist <- rownames(bmatrix)
   genelist <- unique(bc_dox$gene)
-  #for (c in cellist) {
-  #  for (g in genelist) {
-  #    tran <- subset(bc_dox, bc_dox$gene == g & bc_dox$cell == c)
-  #    if (nrow(tran) > 0) {
-  #      tran <- as.numeric(tran$umi_count)
-  #      tran <- sum(tran)
-  #      bmatrix[c, g] <- tran
-  #    } else {
-  #      next
-  #    }
-  #  }
-  #}
   ag_frame=stats::aggregate(umi_count~cell + gene,data=bc_dox,sum)
   ag_frame=ag_frame[ag_frame$cell%in%celllist & ag_frame$gene %in%genelist,]
   bmatrix[cbind(ag_frame$cell,ag_frame$gene)]=ag_frame$umi_count
@@ -122,4 +86,5 @@ pre_processRDS <- function(BARCODE, RDS, normalize = TRUE, scale = TRUE) {
   if ( scale ) {
     targetobj <- ScaleData(targetobj, assay = "sgRNA_guides")
   }
+  return(targetobj)
 }

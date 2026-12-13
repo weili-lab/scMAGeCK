@@ -24,7 +24,7 @@ scmageck_eff_estimate<-function(rds_object, bc_frame, perturb_gene, non_target_c
   } 
   # only consider cells that contains perturbed gene or negative controls
   if(DefaultAssay(rds_object)!='RNA'){
-    warnings('Your default assay is not RNA. Did you forget to set default assay?')
+    warning('Your default assay is not RNA. Did you forget to set default assay?')
     DefaultAssay(rds_object)='RNA'
   }
   bc_frame$gene = as.character(bc_frame$gene) # convert to string in cases this is a factor
@@ -134,12 +134,12 @@ scmageck_eff_estimate<-function(rds_object, bc_frame, perturb_gene, non_target_c
       if(gl_pt %in% colnames(tr_x_update)){
         max_score=max(tr_x_update[,gl_pt])
         if(max_score < 0.01){
-           warnings(paste('The maximum score for a gene',gl_pt,'is too small (<0.01). No scaling is applied to the corresponding scores.'))
+           warning(paste('The maximum score for a gene',gl_pt,'is too small (<0.01). No scaling is applied to the corresponding scores.'))
            max_score=1.0
         }
         tr_x_update[,gl_pt] = tr_x_update[,gl_pt] / max_score
       }else{
-           warnings(paste(gl_pt,'not in the list of scores to be scaled. Skip..'))
+           warning(paste(gl_pt,'not in the list of scores to be scaled. Skip..'))
       }
     }
   }

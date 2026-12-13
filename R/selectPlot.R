@@ -1,5 +1,6 @@
 selectPlot <- function(GENE = NULL, lr_result = NULL, CUTOFF = 0.05, ADJ = "fdr", 
-                       RRA_re1 = NULL, RRA_re2 = NULL, TYPE = select.type, QUALITY = 10) {
+                       RRA_re1 = NULL, RRA_re2 = NULL, TYPE = c("rra", "lr"), QUALITY = 10) {
+  TYPE <- match.arg(TYPE)
   if (TYPE == "lr") {
     target_gene_list = strsplit(GENE, ",")[[1]]
     target_gene_list = trimws(target_gene_list)
@@ -71,13 +72,13 @@ selectPlot <- function(GENE = NULL, lr_result = NULL, CUTOFF = 0.05, ADJ = "fdr"
     if (TYPE == "rra") {
     na <- paste("<=", CUTOFF, sep = "")
     pos_otx2 <- subset(RRA_re1, p.high < p.low)
-    pos_otx2$FDR.n <- ifelse(pos_otx2$FDR.high <= CUTOFF & pos_otx2$goodsgrna.high >= CUTOFF, paste(na), "other")
+    pos_otx2$FDR.n <- ifelse(pos_otx2$FDR.high <= CUTOFF & pos_otx2$goodsgrna.high >= QUALITY, paste(na), "other")
     pos_otx2$sel_score1 <- -log(pos_otx2$p.high)
     pos_otx2 <- pos_otx2[c("Row.names", "sel_score1", "FDR.n")]
     colnames(pos_otx2)[1] <- paste("markers")
     
     neg_otx2 <- subset(RRA_re1, p.low < p.high)
-    neg_otx2$FDR.n <- ifelse(neg_otx2$FDR.low <= CUTOFF & neg_otx2$goodsgrna.low >= CUTOFF, paste(na), "other")
+    neg_otx2$FDR.n <- ifelse(neg_otx2$FDR.low <= CUTOFF & neg_otx2$goodsgrna.low >= QUALITY, paste(na), "other")
     neg_otx2$sel_score1 <- log(neg_otx2$p.low)
     neg_otx2 <- neg_otx2[c("Row.names", "sel_score1", "FDR.n")]
     colnames(neg_otx2)[1] <- paste("markers")

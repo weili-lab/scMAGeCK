@@ -35,8 +35,25 @@ Bioconductor review, round 2 (R code). In progress.
 * `scmageck_lr()` failed on Seurat v5 objects created with Seurat 5 or later
   ("GetAssayData doesn't work for multiple layers in v5 assay").
 * `ASSIGNMETHOD` in `scmageck_rra()` is checked with `match.arg()`.
+* `pre_processRDS()` returned nothing (or `NULL`); it now returns the
+  updated Seurat object, as documented. The documentation now gives the
+  correct assay names, `sgRNA` and `sgRNA_guides`.
+* `selectPlot()` compared the number of cells passing the cutoff
+  (`goodsgrna`) with `CUTOFF` instead of `QUALITY` for the first RRA table.
+* `featurePlot(TYPE = "Den")` returned `NULL`, and failed with current Seurat,
+  which names the UMAP columns `umap_1`/`umap_2`; it now returns the plot.
+* `featurePlot()` and `selectPlot()` had default `TYPE` values that were
+  undefined variables (`plot.type`, `select.type`); `TYPE` now defaults to
+  the first allowed value and is checked with `match.arg()`.
+* Messages from `scmageck_eff_estimate()` and target-gene selection used
+  `warnings()`, which prints the last warnings instead of raising one; they
+  are now warnings.
+* Removed eight unused internal functions (`plot_gi_genes`,
+  `plot_single_genes`, `sel_lr`, `sel_rra`, `violin_plot`, `dis_grna`,
+  `prepare_matrix_for_pair_reg`, `prepare_matrix_for_pair_reg_indmat`).
 * Added unit tests (testthat) for RRA, including a pure-R reference for the
-  RRA scores, and for `scmageck_rra()` and `scmageck_lr()` on a simulated
+  RRA scores, and for `scmageck_rra()`, `scmageck_lr()`,
+  `pre_processRDS()`, `featurePlot()` and `selectPlot()` on a simulated
   Seurat v5 object.
 
 # scMAGeCK 0.99.2

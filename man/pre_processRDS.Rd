@@ -26,11 +26,17 @@ Whether to scale the normalized sgRNA count matrix
 }
 }
 \value{
-Returns an updated Seurat object, with the following modifications:
-
-	- An added "sgrna_guide" assay that contains the normalized and scaled guide counts;
-	- An added "sgrna" assay that contains the normalized and scaled target gene counts. Counts from different sgRNAs targeting the same gene are merged;
-        - Several columns added to metadata to describe guide assignments (which can be overwritten by calling assign_cell_identity function later).
+The Seurat object, with:
+\itemize{
+  \item an assay \code{"sgRNA_guides"} with the guide (sgRNA) UMI counts of
+  each cell, CLR-normalized if \code{normalize = TRUE} and scaled if
+  \code{scale = TRUE};
+  \item an assay \code{"sgRNA"} with the same counts summed over the guides of
+  each target gene;
+  \item metadata columns \code{gene}, \code{sgrna} and \code{umi_count} with
+  the guide assigned to each cell (the guide with the most UMIs; see
+  \code{\link{assign_cell_identity}} to change this).
+}
 }
 \examples{
     ### BARCODE file contains cell identity information, generated from the cell identity collection step

@@ -13,7 +13,7 @@ simulate_seurat <- function(n_cells = 40, seed = 1) {
         Matrix::Matrix(counts, sparse = TRUE)))
     obj <- Seurat::NormalizeData(obj, verbose = FALSE)
     obj <- Seurat::ScaleData(obj, verbose = FALSE)
-    barcode <- data.frame(cell = cells, barcode = paste0(gene, "_sg1"),
+    barcode <- data.frame(cell = cells, barcode = paste0(gene, "-sg1"),
         gene = gene, read_count = 10L, umi_count = 5L)
     list(obj = obj, barcode = barcode)
 }
