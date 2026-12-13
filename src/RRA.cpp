@@ -13,954 +13,233 @@
  *  BSD 2-Clause License; see the LICENSE file of the scMAGeCK package.
  *
  */
-#include "math_api.h"
-#include "words.h"
-#include "rvgs.h"
-#include "rngs.h"
-#include "classdef.h"
-#include "fileio.h"
-
-//C++ functions
-#include <string>
-#include <vector>
-#include <map>
-#include <iostream>
-#include <fstream>
-#include <Rcpp.h>
-#include <algorithm>
-
-using namespace std;
-
-int PRINT_DEBUG=0;
-
-const char* RRA_VERSION="0.5.9";
-
-//Global variables
-
-//store control sequences
-bool UseControlSeq=false;
-map<string,int> ControlSeqMap; //save the control sequence name and their index in ControlSeqPercentile;
-double* ControlSeqPercentile;
-
-// used for calculation of lo-values
-// replaced by vectors 
-// double* tmpLovarray=NULL;
-// int nLovarray=-1;
-
-map<string,int> gene_to_skip; //skip gene
-
-double min_percentage_goodsgrna=0.0;
-int min_number_goodsgrna=0;
-
-int max_sgnum_permutation_by_group=100; // the maximum number of sgRNA/gene to perform perumtation by group
-
-//Function declarations
-
-//Process groups by computing percentiles for each item and lo-values for each group
-int ProcessGroups(GROUP_STRUCT *groups, int groupNum, LIST_STRUCT *lists, int listNum, double minPercentile, double maxPercentile);
-
-//QuickSort groups by loValue
-void QuickSortGroupByLoValue(GROUP_STRUCT *groups, int start, int end);
-
-//Compute False Discovery Rate based on uniform distribution
-int ComputePermutation(GROUP_STRUCT *groups, int groupNum, double minPercentile, double maxPercentile, int numOfRandPass);
-//An improved version by permuting genes from groups
-int ComputePermutationbyNumSG(GROUP_STRUCT *groups, int groupNum, double minPercentile, double maxPercentile, int numOfRandPass);
-//Benjamin Hotchberg process to adjust FDR value
-int adjustFDR(GROUP_STRUCT *groups, int groupNum);
-
-//print the usage of Command
-void PrintCommandUsage(const char *command);
-
-
-//Compute lo-value based on an array of percentiles
-int ComputeLoValue(double *percentiles,     //array of percentiles
-   int num,                 //length of array
-   double &loValue,         //pointer to the output lo-value
-   double minPercentile,   
-   double maxPercentile,   //minimum and maximum percentile, computation stops when maximum percentile is reached
-   int &goodsgrna);// # of good sgRNAs
-
-//WL: modification of lo_value computation
-int ComputeLoValue_Prob(double *percentiles,     //array of percentiles
-   int num,                 //length of array
-   double &loValue,         //pointer to the output lo-value
-   double minPercentile,   
-   double maxPercentile,   //minimum and maximum percentile, computation stops when maximum percentile is reached
-   double *probValue,// probability of each prob, must be equal to the size of percentiles
-   int &goodsgrna);
-
-typedef pair<double,int> p_ind;
-// Correct FDR
-int calculateFDRVector(vector<double> & pin, vector<double>& pout);
-
-int RRA_main_test();
-int RRA_main (int argc, const char * argv[]) ;
-
-
-int RRA_main_test(){
-  return -1;
-}
-
-//read control sequences
-int loadControlSeq(const char* fname){
-  ifstream fh;
-  fh.open(fname);
-  if(!fh.is_open()){
-    Rcpp::Rcerr<<"Error opening "<<fname<<endl;
-    return -1;
-  }
-  string oneline;
-  int ncount=0;
-  ControlSeqMap.clear();
-  while(!fh.eof()){
-    getline(fh,oneline);
-    if (!oneline.empty()){
-      char nc =oneline[oneline.size() - 1];
-      if (nc== '\r' || nc =='\n'){
-        oneline.erase(oneline.size() - 1);
-      }
-    }
-    //oneline.erase( remove(oneline.begin(), oneline.end(), '\r'), oneline.end() );
-    //oneline.erase( remove(oneline.begin(), oneline.end(), '\n'), oneline.end() );
-    //Rcpp::Rcout<<oneline<<"#"<<oneline.size()<<endl;
-    ControlSeqMap[oneline]=ncount;
-
-    ncount++;
-  }
-  fh.close();
-  ControlSeqPercentile = new double[ncount];
-  for(int i=0;i<ncount;i++) ControlSeqPercentile[i]=-1.0;
-  Rcpp::Rcout<<ControlSeqMap.size()<<" control sequences loaded.\n";
-  return 0;
-}
 
 /*
- * Main entry
+ *  The original program read a ranking file and wrote a result file. In
+ *  scMAGeCK it is called directly from R: rra_core() takes the values and
+ *  group memberships as R vectors and returns the gene-level results as a
+ *  list, with no file input/output and no console output.
  */
-int RRA_main (vector<string> & argv) {
-  int i,flag;
-  GROUP_STRUCT *groups;
-  int groupNum;
-  LIST_STRUCT *lists;
-  int listNum;
-  char inputFileName[1000], outputFileName[1000];
-  double minPercentile, maxPercentile;
-  int rand_passnum;
-  bool permutation_by_group=true;
-  int argc=argv.size();
-  
-  //Parse the command line
-  if (argc == 1)
-  {
-    PrintCommandUsage(argv[0].c_str());
-    return 0;
-  }
-  
-  Rprintf("Welcome to RRA v %s.\n", RRA_VERSION);
-  inputFileName[0] = 0;
-  outputFileName[0] = 0;
-  maxPercentile = 0.1;
-  minPercentile = -1.0;
-  rand_passnum=RAND_PASS_NUM;
-  min_percentage_goodsgrna=0.0;
-  min_number_goodsgrna=0;
-  bool has_specified_rand_passnum_parameter=false; // whether users specified --permutation option
-  
-  for (i=2;i<argc;i++)
-  {
-     if (argv[i-1] == "-i"){
-       strcpy(inputFileName, argv[i].c_str());
-     }
-     if (argv[i-1] == "-o"){
-       strcpy(outputFileName, argv[i].c_str());
-     }
-     if (argv[i-1]== "-p"){
-       maxPercentile = atof(argv[i].c_str());
-     }
-     if (argv[i-1] == "-P"){
-       minPercentile = atof(argv[i].c_str());
-     }
-     if (argv[i-1]== "--control"){
-       UseControlSeq=true;
-       // load control sequences
-       loadControlSeq(argv[i].c_str());
-     }
-     if (argv[i-1]== "--permutation"){
-       rand_passnum= atoi(argv[i].c_str());
-       has_specified_rand_passnum_parameter=true;
-     }
-     if (argv[i-1] == "--skip-gene"){
-	string sn(argv[i]);
-	Rcpp::Rcout<<"Skipping gene "<<sn<<" for permutation ..."<<endl;
-       gene_to_skip[sn]=0;
-     }
-     if (argv[i-1] == "--min-percentage-goodsgrna"){
-       min_percentage_goodsgrna= atof(argv[i].c_str());
-     }
-     if (argv[i-1] == "--min-number-goodsgrna"){
-       min_number_goodsgrna= atoi(argv[i].c_str());
-     }
-     if (argv[i-1] == "--max-sgrnapergene-permutation"){
-       max_sgnum_permutation_by_group= atoi(argv[i].c_str());
-     }
-  }
-  for (i=1;i<argc;i++)
-  {
-     if (argv[i] == "--no-permutation-by-group"){
-        permutation_by_group=false;
-     }
-  }
-  
-  if ((inputFileName[0]==0)||(outputFileName[0]==0))
-  {
-    Rcpp::Rcerr<<"Error: input file or output file name not set.\n";
-    PrintCommandUsage(argv[0].c_str());
-    return -1;
-  }
-  
-  if ((maxPercentile>1.0)||(maxPercentile<0.0))
-  {
-    Rcpp::Rcerr<<("Error: maxPercentile should be within 0.0 and 1.0\n");
-    return -1;
-  }
-  if ((minPercentile>1.0))
-  {
-    Rcpp::Rcerr<<("Error: minPercentile should be less than 1.0\n");
-    return -1;
-  }
-  
-  groups = (GROUP_STRUCT *)malloc(MAX_GROUP_NUM*sizeof(GROUP_STRUCT));
-  lists = (LIST_STRUCT *)malloc(MAX_LIST_NUM*sizeof(LIST_STRUCT));
-  assert(groups!=NULL);
-  assert(lists!=NULL);
-  
-  Rprintf("Reading input file...\n");
-  
-  flag = ReadFile(inputFileName, groups, MAX_GROUP_NUM, &groupNum, lists, MAX_LIST_NUM, &listNum);
-  
-  if (flag<=0){
-    Rcpp::Rcerr<<"\nError: reading ranking file ...\n";
-    return -1;
-  }
-  
-  Rcpp::Rcerr<<("Computing lo-values for each group...\n");
-  
-  if (ProcessGroups(groups, groupNum, lists, listNum, minPercentile, maxPercentile)<=0)
-  {
-      Rcpp::Rcerr<<("\nError: processing groups failed.\n");
-      return -1;
-  }
-  	
-  Rcpp::Rcerr<<("Computing false discovery rate...\n");
-  	
-  if(rand_passnum*groupNum<100000  && has_specified_rand_passnum_parameter==false){
-    rand_passnum=100000/groupNum+1;
-    Rcpp::Rcout<<"Increase the number of permutations to "<<rand_passnum<<" to get precise p values. To avoid this, use the --permutation option.\n";
-  }
-  
-  if(permutation_by_group){
-    i=ComputePermutationbyNumSG(groups, groupNum, minPercentile, maxPercentile, rand_passnum*groupNum); 
-  }else{
-    i=ComputePermutation(groups, groupNum, minPercentile, maxPercentile, rand_passnum*groupNum); 
-  }
-  if (i<=0)
-  {
-     Rcpp::Rcerr<<("\nError: computing FDR failed.\n");
-     return -1;
-  }
-  adjustFDR(groups,groupNum);
-  	
-  Rcpp::Rcerr<<("Saving to output file...\n");
-  
-  if (SaveGroupInfo(outputFileName, groups, groupNum)<=0)
-  {
-     Rcpp::Rcerr<<("\nError: saving output file failed.\n");
-     return -1;
-  }
-  	
-  Rcpp::Rcerr<<("RRA completed.\n");
-  
-    for(i=0;i<groupNum;i++)
-      delete[] groups[i].items;
-    free(groups);
 
-    Rcpp::Rcerr<<("Groups deletion complete.\n");
-  
-    for (i=0;i<listNum;i++)
-    {
-       delete[] lists[i].values;
-    }
-    free(lists);
+#include <Rcpp.h>
+#include <vector>
+#include <map>
+#include <algorithm>
+#include "math_api.h"
 
-    Rcpp::Rcerr<<("Lists deletion complete.\n");
+// maximum error in the beta CDF estimation
+#define CDF_MAX_ERROR 1E-10
+// default number of permutation rounds per gene
+#define RAND_PASS_NUM 100
+// half-width of the window used to match a value in a sorted array
+#define MATCH_EPS 0.000000001
 
-    if(UseControlSeq){
-       Rcpp::Rcerr<<("ControlSeqPercentile deletion complete.\n");
-       delete[] ControlSeqPercentile;
-    }
-  
-  return 0;
-  
-}
-
-//print the usage of Command
-void PrintCommandUsage(const char *command)
-{
-	//print the options of the command
-	Rprintf("%s - Robust Rank Aggregation v %s.\n", command, RRA_VERSION);
-	Rprintf("usage:\n");
-	Rprintf("-i <input data file>. Format: <item id> <group id> <list id> <value> [<probability>] [<chosen>]\n");
-	Rprintf("-o <output file>. Format: <group id> <number of items in the group> <lo-value> <false discovery rate>\n");
-	Rprintf("-p <maximum percentile>. RRA only consider the items with percentile smaller than this parameter. Default=0.1\n");
-	Rprintf("-P <minimum percentile>. RRA only consider the items with percentile greater than this parameter. Default=-1.0\n");
-	Rprintf("--control <control_sgrna list>. A list of control sgRNA names.\n");
-	Rprintf("--permutation <int>. The number of rounds of permutation. Increase this value if the number of genes is small. Default 100.\n");
-	Rprintf("--no-permutation-by-group. By default, gene permutation is performed separately, by their number of sgRNAs. Turning this option will perform permutation on all genes together. This makes the program faster, but the p value estimation is accurate only if the number of sgRNAs per gene is approximately the same.\n");
-	Rprintf("--skip-gene <gene_name>. Genes to skip from doing permutation. Specify it multiple times if you need to skip more than 1 genes.\n");
-	Rprintf("--min-percentage-goodsgrna <min percentage>. Filter genes that have too few percentage of 'good sgrnas', or sgrnas that fall below the -p threshold. Must be a number between 0-1. Default 0 (do not filter genes).\n");
-	Rprintf("--min-number-goodsgrna <min number>. Filter genes that have too few number of 'good sgrnas', or sgrnas that fall below the -p threshold. Must be an integer. Default 0 (do not filter genes). \n");
-	Rprintf("--max-sgrnapergene-permutation <max number>. Only permute genes by group if the number of sgRNAs per gene is smaller than this number. This will save a lot of time if some regions are targeted by a large number of sgRNAs (usually hundreds). Must be an integer. Default 100. \n");
-	Rprintf("example:\n");
-	Rprintf("%s -i input.txt -o output.txt -p 0.1 \n", command);
-	
-}
-
-
-
-
-//Process groups by computing percentiles for each item and lo-values for each group
-//groups: genes
-//lists: a set of different groups. Comparison will be performed on individual list
-int ProcessGroups(GROUP_STRUCT *groups, int groupNum, LIST_STRUCT *lists, int listNum, double minPercentile, double maxPercentile)
-{
-  int i,j;
-  int listIndex, index1, index2;
-  int maxItemPerGroup;
-  double *tmpF;
-  double *tmpProb;
-  bool isallone; // check if all the probs are 1; if yes, do not use accumulation of prob. scores
-  
-  maxItemPerGroup = 0;
-
-  PRINT_DEBUG=0;
-	
-  for (i=0;i<groupNum;i++){
-    if (groups[i].itemNum>maxItemPerGroup){
-       maxItemPerGroup = groups[i].itemNum;
-    }
+// Multiplicative linear congruential generator (Lehmer / Park-Miller,
+// multiplier 48271, modulus 2^31 - 1), as in MAGeCK's rngs.c. Stream 0 is
+// seeded with 123456 on every call, so results do not depend on R's RNG.
+class LehmerRng {
+public:
+  explicit LehmerRng(long seed) : state(seed % MODULUS) {}
+  double uniform() {
+    const long q = MODULUS / MULTIPLIER;
+    const long r = MODULUS % MULTIPLIER;
+    long t = MULTIPLIER * (state % q) - r * (state / q);
+    state = (t > 0) ? t : t + MODULUS;
+    return (double) state / MODULUS;
   }
-  
-  assert(maxItemPerGroup>0);
-  
-  tmpF = new double[maxItemPerGroup];
-  tmpProb = new double [maxItemPerGroup];
-  
-  for (i=0;i<listNum;i++){
-    QuicksortF(lists[i].values, 0, lists[i].itemNum-1);
-  }
-  
-  for (i=0;i<groupNum;i++){
-    //Compute percentile for each item
-    isallone=true;
-    int validsgs=0;
-    groups[i].controlsgs=0;
-    for (j=0;j<groups[i].itemNum;j++){
-      if(groups[i].items[j].isChosen==0) continue;
-      listIndex = groups[i].items[j].listIndex;
-      index1 = bTreeSearchingF(groups[i].items[j].value-0.000000001, lists[listIndex].values, 0, lists[listIndex].itemNum-1);
-      index2 = bTreeSearchingF(groups[i].items[j].value+0.000000001, lists[listIndex].values, 0, lists[listIndex].itemNum-1);
+private:
+  static const long MODULUS = 2147483647;
+  static const long MULTIPLIER = 48271;
+  long state;
+};
 
-      groups[i].items[j].percentile = ((double)index1+index2+1)/(lists[listIndex].itemNum*2);
-      tmpF[validsgs] = groups[i].items[j].percentile;
-      tmpProb[validsgs]=groups[i].items[j].prob;
-      if(tmpProb[validsgs]!=1.0){
-        isallone=false;
-      }
-      // save for control sequences
-      if(UseControlSeq){
-        string sgname(groups[i].items[j].name);
-        if(ControlSeqMap.count(sgname)>0){
-          int sgindex=ControlSeqMap[sgname];
-          ControlSeqPercentile[sgindex]=tmpF[validsgs];
-	  groups[i].controlsgs++;
-        }
-      }//end if
-      validsgs++;
-    }// end j
-    if(validsgs<=1){
-      isallone=true;
-    }
-    //Rprintf("Gene: %s\n",groups[i].name);
-    if(isallone){
-      ComputeLoValue(tmpF, validsgs, groups[i].loValue, minPercentile,maxPercentile, groups[i].goodsgrnas);
-    }else{
-      ComputeLoValue_Prob(tmpF, validsgs, groups[i].loValue, minPercentile, maxPercentile, tmpProb,groups[i].goodsgrnas);
-    }
-    // set skip gene if controlsgs equals the number of sgrnas
-    if(UseControlSeq){
-      if(groups[i].controlsgs==groups[i].itemNum){
-	string sn(groups[i].name);
-        gene_to_skip[sn]=1;
-	Rcpp::Rcout<<"Skipping gene "<<sn<<" for permutation ..."<<endl;
-      }
-    }
-  }//end i loop
-
-  delete[] tmpF;
-  delete[] tmpProb;
-  //check if all control sequences are properly assigned a value
-  if(UseControlSeq){
-    for(map<string,int>::iterator mit = ControlSeqMap.begin(); mit != ControlSeqMap.end(); mit++){
-      if(ControlSeqPercentile[mit->second]<0){
-        Rcpp::Rcerr<<"Warning: sgRNA "<<mit->first<<" not found in the ranked list. \n";
-        //ControlSeqPercentile[mit->second]=0.5;
-      }
-    }
-  }//end UseControlSeq
-	
-	return 1;
-}
-
-//Compute lo-value based on an array of percentiles. Return 1 if success, 0 if failure
-int ComputeLoValue(double *percentiles,     //array of percentiles
-   int num,  //length of array
-   double &loValue,   //pointer to the output lo-value
-   double minPercentile,   
-   double maxPercentile,   //maximum percentile, computation stops when maximum percentile is reached
-   int &goodsgrna){   // the number of " good" sgRNAs
-
-  int i;
-  //double *tmpArray;
-  vector<double> tmpArray;
-  double tmpLoValue, tmpF;
-  
-  if(num==0){
-    loValue=1.00;
-    goodsgrna=0;
-    return 0;
-  }
-
-  tmpArray.resize(num);
-
-  //memcpy(tmpArray, percentiles, num*sizeof(double));
-  //QuicksortF(tmpArray, 0, num-1);
-  for(int i=0;i<num;i++) tmpArray[i]=percentiles[i];
-  sort(tmpArray.begin(),tmpArray.end());
-	
-  tmpLoValue = 1.0;
-  goodsgrna=0;
-	
-  for (i=0;i<num;i++){
-    // if ((tmpArray[i]>maxPercentile)&&(i>0)) //only calculate the value if at least 1 percentile is smaller than the cutoff
-    if ((tmpArray[i]>maxPercentile)|| (tmpArray[i]<minPercentile)){
-      if(i==0){}
-      else{
-        break;
-      }
-    }else{
+// Lo-value (RRA score) of a set of percentiles: the minimum over the ranks k
+// of the beta CDF P(U_(k) <= x_(k)), taken over the percentiles that pass
+// the [minPercentile, maxPercentile] filter. Sorts `pct` in place.
+static double computeLoValue(std::vector<double> &pct, int num,
+                             double minPercentile, double maxPercentile,
+                             int &goodsgrna) {
+  goodsgrna = 0;
+  if (num == 0) return 1.0;
+  std::sort(pct.begin(), pct.begin() + num);
+  double loValue = 1.0;
+  for (int i = 0; i < num; i++) {
+    if ((pct[i] > maxPercentile) || (pct[i] < minPercentile)) {
+      // the first percentile is always scored, even above the cutoff
+      if (i > 0) break;
+    } else {
       goodsgrna++;
     }
-    tmpF = BetaNoncentralCdf((double)(i+1),(double)(num-i),0.0,tmpArray[i],CDF_MAX_ERROR);
-    if (tmpF<tmpLoValue){
-      tmpLoValue = tmpF;
-    }
+    double f = BetaNoncentralCdf((double)(i + 1), (double)(num - i), 0.0,
+                                 pct[i], CDF_MAX_ERROR);
+    if (f < loValue) loValue = f;
   }
-
-  loValue = tmpLoValue;
-
-  //free(tmpArray);
-	
-  return 0;
-	
+  return loValue;
 }
 
-//Compute lo-value based on an array of percentiles, by considering the probability of each sgRNAs. 
-//Return 1 if success, 0 if failure
-//Modified by Wei Li
-int ComputeLoValue_Prob(double *percentiles,     //array of percentiles
-  int num,                 //length of array
-  double &loValue,         //pointer to the output lo-value
-  double minPercentile,   
-  double maxPercentile,   //min and maximum percentile, computation stops when maximum percentile is reached
-  double *probValue,
-  int &goodsgrna) {// probability of each prob, must be equal to the size of percentiles
-
-  int i, pid;
-  //double *tmpArray;
-  vector<double> tmpArray;
-  double tmpLoValue, tmpF;
-
-  // used to calculate cumulative probability
-  int real_i;
-  int c_num;
-  double c_prob;
-  double accuLoValue;
-
-  if(num==0){
-    loValue=1.00;
-    goodsgrna=0;
-    return 0;
-  }
-
-  //if(num>nLovarray){
-  //  delete[] tmpLovarray;
-  //  tmpLovarray=new double[num];
-  //  nLovarray=num;
-  //}
-  //tmpArray=tmpLovarray;
-
-  //if (!tmpArray){
-  //  return -1;
-  //}
-
-  //memcpy(tmpArray, percentiles, num*sizeof(double));
-
-  //QuicksortF(tmpArray, 0, num-1);
-  
-  tmpArray.resize(num);
-
-  for(int i=0;i<num;i++) tmpArray[i]=percentiles[i];
-  sort(tmpArray.begin(),tmpArray.end());
-	
-
-  goodsgrna=0;
-  for (i=0;i<num;i++){
-    if ((tmpArray[i]>maxPercentile) || (tmpArray[i]<minPercentile)){
-      if(i==0){}else{
-        break;
-      }
-    }else{
-      goodsgrna++;
-    }
-  }
-
-  
-  if(PRINT_DEBUG) Rprintf("probs:");
-  for(i=0;i<num;i++)
-  {
-    if(PRINT_DEBUG) Rprintf("%f,",probValue[i]);
-  }
-  if(PRINT_DEBUG) Rprintf("\n");
-
-  accuLoValue=0.0;
-  for (pid=1;pid<(1<<num);pid++)
-  {
-    // decoding the selection
-    tmpLoValue = 1.0;
-    c_num=0;
-    real_i=0;
-    c_prob=1.0;
-    for(i=0;i<num;i++)
-    {
-      if ( (1<<i)&pid )
-      {
-        c_num = c_num +1;
-        c_prob= c_prob*probValue[i];
-      }
-      else
-      {
-        c_prob=c_prob*(1.0-probValue[i]);
-      }
-    }
-    for (i=0;i<num;i++)
-    {
-      if ( ((1<<i)&pid) ==0)
-      {// if this sgRNA is selected?
-        continue;
-      }
-      if ((tmpArray[i]>maxPercentile || tmpArray[i]<minPercentile )&&(i>0))
-      {
-        break;
-      }
-      // Beta (a,b, 0, frac)
-      tmpF = BetaNoncentralCdf((double)(real_i+1),(double)(c_num-i),0.0,tmpArray[i],CDF_MAX_ERROR);
-      if (tmpF<tmpLoValue)
-      {
-        tmpLoValue = tmpF;
-      }
-      real_i = real_i + 1;
-     }
-    if(PRINT_DEBUG) Rprintf("pid: %d, prob:%e, score: %f\n",pid,c_prob,tmpLoValue);
-    accuLoValue=accuLoValue+tmpLoValue*c_prob;
-  }
-  if(PRINT_DEBUG) Rprintf("total: %f\n",accuLoValue);
-
-  loValue = accuLoValue;
-
-  //free(tmpArray);
-  return 0;
-	
+// Position of `value` in the ascending array `a`, averaged over a small
+// window, as a fraction in (0, 1].
+static double fractionalRank(double value, std::vector<double> &a) {
+  int hi = (int) a.size() - 1;
+  int i1 = bTreeSearchingF(value - MATCH_EPS, a.data(), 0, hi);
+  int i2 = bTreeSearchingF(value + MATCH_EPS, a.data(), 0, hi);
+  return ((double) i1 + i2 + 1) / 2 / a.size();
 }
 
-//Benjamin Hotchberg process to adjust FDR value
-int adjustFDR(GROUP_STRUCT *groups, int groupNum){
-  int i=0;
-  //FDR calcuation
-  int ngn=0;
-  for(int i=0;i<groupNum;i++){
-    if(groups[i].goodsgrnas*1.0/groups[i].itemNum < min_percentage_goodsgrna 
-		    || groups[i].goodsgrnas<min_number_goodsgrna ){
-      groups[i].isbad=1;
-    }else{
-      ngn++;
-    }
+// Benjamini-Hochberg adjustment.
+static std::vector<double> adjustFDR(const std::vector<double> &p) {
+  size_t n = p.size();
+  std::vector<double> out(n);
+  if (n == 0) return out;
+  std::vector<std::pair<double, int> > s(n);
+  for (size_t i = 0; i < n; i++) s[i] = std::make_pair(p[i], (int) i);
+  std::sort(s.begin(), s.end());
+  for (size_t i = 0; i < n; i++) s[i].first = s[i].first / (i + 1.0) * (int) n;
+  if (s[n - 1].first > 1.0) s[n - 1].first = 1.0;
+  for (int i = (int) n - 2; i >= 0; i--) {
+    if (s[i].first > s[i + 1].first) s[i].first = s[i + 1].first;
   }
-  Rcpp::Rcout<<"Number of genes under FDR adjustment: "<<ngn<<endl;
-  vector<double> pvalue_in;
-  for(i=0;i<groupNum;i++){
-    if(groups[i].isbad==0){
-      pvalue_in.push_back(groups[i].pvalue);
-    }
-  }
-  vector<double> pvalue_out(pvalue_in.size());
-  
-  calculateFDRVector(pvalue_in,pvalue_out);
-  int ni=0;
-  for(i=0;i<groupNum;i++){
-    if(groups[i].isbad==0){
-      groups[i].fdr=pvalue_out[ni];
-      ni++;
-    }else{
-      groups[i].fdr=1.0;
-    }
-  }
-  return 0;
+  for (size_t i = 0; i < n; i++) out[s[i].second] = s[i].first;
+  return out;
 }
 
-//Compute False Discovery Rate based on uniform distribution
-//All genes with different #gRNAs are permuted differently
-int ComputePermutationbyNumSG(GROUP_STRUCT *groups, int groupNum, double minPercentile, double maxPercentile, int numOfRandPass)
-{
-  int i,j,k;
-  double *tmpPercentile;
+// Robust rank aggregation of items (cells) into groups (genes).
+//
+// values:        one value per item; small values rank first.
+// member_item,
+// member_group:  1-based item and group indices, one entry per membership
+//                (an item may belong to several groups).
+// n_groups:      number of groups.
+// control_items: 1-based indices of negative-control items, in the order
+//                used to draw from them. If empty, the permutation null
+//                uses uniform percentiles instead.
+// skip_group:    groups excluded from the permutation (p = 1). Groups made
+//                only of control items are always skipped.
+// max_percentile:   percentile cutoff for the lo-value.
+// max_perm_size:    group sizes above this reuse the null distribution of
+//                   the largest permuted size.
+// [[Rcpp::export]]
+Rcpp::List rra_core(Rcpp::NumericVector values, Rcpp::IntegerVector member_item,
+                    Rcpp::IntegerVector member_group, int n_groups,
+                    Rcpp::IntegerVector control_items,
+                    Rcpp::LogicalVector skip_group, double max_percentile,
+                    int max_perm_size) {
+  const int n = values.size();
+  const double minPercentile = -1.0;
+  if (n == 0) Rcpp::stop("no values to rank");
+  if (n_groups <= 0) Rcpp::stop("no groups to rank");
+  if (member_item.size() != member_group.size())
+    Rcpp::stop("member_item and member_group differ in length");
+  if (skip_group.size() != n_groups)
+    Rcpp::stop("skip_group must have one entry per group");
+  if (!(max_percentile >= 0.0 && max_percentile <= 1.0))
+    Rcpp::stop("max_percentile must be between 0 and 1");
+  if (max_perm_size <= 0) Rcpp::stop("max_perm_size must be positive");
+  for (int i = 0; i < n; i++) {
+    if (!R_finite(values[i])) Rcpp::stop("values must be finite");
+  }
+
+  // percentile of each item among all items
+  std::vector<double> sorted(values.begin(), values.end());
+  std::sort(sorted.begin(), sorted.end());
+  std::vector<double> pct(n);
+  for (int i = 0; i < n; i++) pct[i] = fractionalRank(values[i], sorted);
+
+  // items of each group, and control items
+  std::vector<std::vector<int> > items(n_groups);
+  for (int m = 0; m < member_item.size(); m++) {
+    int it = member_item[m], g = member_group[m];
+    if (it == NA_INTEGER || it < 1 || it > n || g == NA_INTEGER || g < 1 ||
+        g > n_groups)
+      Rcpp::stop("member index out of range");
+    items[g - 1].push_back(it - 1);
+  }
+  std::vector<bool> isControl(n, false);
+  std::vector<double> controlPct;
+  for (int c = 0; c < control_items.size(); c++) {
+    int it = control_items[c];
+    if (it == NA_INTEGER || it < 1 || it > n)
+      Rcpp::stop("control index out of range");
+    isControl[it - 1] = true;
+    controlPct.push_back(pct[it - 1]);
+  }
+  const bool useControl = !controlPct.empty();
+  const int nControl = (int) controlPct.size();
+
+  // observed lo-values
+  Rcpp::IntegerVector itemNum(n_groups), goodsgrna(n_groups),
+      controlsgs(n_groups);
+  Rcpp::NumericVector loValue(n_groups), pvalue(n_groups, 1.0);
+  Rcpp::LogicalVector skipped(n_groups);
   int maxItemNum = 0;
-  int scanPass = numOfRandPass/groupNum+1;
-  double *randLoValue;
-  int randLoValueNum;
-  
-  //WL
-  double *tmpProb;
-
-  map<int,int> itemNumMap; // a map structure to collect different # sgRNAs
-	
-  for (i=0;i<groupNum;i++){
-    groups[i].isbad=0;
-    string gn(groups[i].name);
-    groups[i].pvalue=1.0;
-    groups[i].fdr=1.0;
-
-    if (gene_to_skip.count(gn)>0) continue;
-    if(itemNumMap.count(groups[i].itemNum)==0){
-      itemNumMap[groups[i].itemNum]=0;
+  std::vector<double> tmp;
+  for (int g = 0; g < n_groups; g++) {
+    int num = (int) items[g].size();
+    itemNum[g] = num;
+    if (num > maxItemNum) maxItemNum = num;
+    tmp.assign(num, 0.0);
+    int nctrl = 0;
+    for (int k = 0; k < num; k++) {
+      tmp[k] = pct[items[g][k]];
+      if (isControl[items[g][k]]) nctrl++;
     }
-    itemNumMap[groups[i].itemNum]++;
-    if (groups[i].itemNum>maxItemNum){
-      maxItemNum = groups[i].itemNum;
-    }
+    controlsgs[g] = nctrl;
+    int good = 0;
+    loValue[g] = computeLoValue(tmp, num, minPercentile, max_percentile, good);
+    goodsgrna[g] = good;
+    skipped[g] = (skip_group[g] == TRUE) || (useControl && nctrl == num);
   }
 
-  assert(maxItemNum>0);
-	
-  //tmpPercentile = (double *)malloc(maxItemNum*sizeof(double));
-  //tmpProb= (double *)malloc(maxItemNum*sizeof(double));
-  tmpPercentile=new double[maxItemNum];
-  tmpProb=new double[maxItemNum];	
-
-  randLoValueNum = groupNum*scanPass;
-
-  assert(randLoValueNum>0);
-
-  //randLoValue = (double *)malloc(randLoValueNum*sizeof(double));
-  randLoValue=new double[randLoValueNum];
-	
-
-  PlantSeeds(123456);
-  
-  PRINT_DEBUG=0;
-  
-  // set up control sequences
-  int n_control=0;
-  double* control_prob_array=NULL;
-  double ufvalue=0.5;
-  int rand_ctl_index=0;
-  int tmp_int;
-  if(UseControlSeq){
-    for(map<string,int>::iterator mit = ControlSeqMap.begin(); mit != ControlSeqMap.end(); mit++){
-      if(ControlSeqPercentile[mit->second]>=0){
-        n_control++;
-      }
-    }
-    control_prob_array=new double[n_control];
-    n_control=0;
-    for(map<string,int>::iterator mit = ControlSeqMap.begin(); mit != ControlSeqMap.end(); mit++){
-      if(ControlSeqPercentile[mit->second]>=0){
-        control_prob_array[n_control]=ControlSeqPercentile[mit->second];
-        n_control++;
-      }
-    }
-    Rcpp::Rcout<<"Total # control sgRNAs: "<<n_control<<endl;
+  // permutation null, computed separately for each group size
+  int randPassNum = RAND_PASS_NUM;
+  if (randPassNum * n_groups < 100000) randPassNum = 100000 / n_groups + 1;
+  const int scanPass = randPassNum + 1;
+  const int nNull = n_groups * scanPass;
+  std::map<int, int> sizes;
+  for (int g = 0; g < n_groups; g++) {
+    if (!skipped[g]) sizes[itemNum[g]]++;
   }
-  
-  for(map<int,int>::iterator mii=itemNumMap.begin();mii!=itemNumMap.end();mii++){
-    int sgrnanum=mii->first;
-    if(sgrnanum<=max_sgnum_permutation_by_group){// to avoid permutations on genes with too many sgRNAs (take too much time)
-      randLoValueNum = 0;
-      Rcpp::Rcout<<"Permuting genes with "<<sgrnanum<<" sgRNAs..."<<endl;
-      for (i=0;i<scanPass;i++){
-        for (j=0;j<groupNum;j++){
-          int validsgs=0;
-          for (k=0;k<sgrnanum;k++)
-          {
-            ufvalue=Uniform(0.0, 1.0);
-            if(UseControlSeq){
-              rand_ctl_index=(int)(n_control*ufvalue);
-              if(rand_ctl_index>=n_control) rand_ctl_index=n_control-1;
-              tmpPercentile[validsgs]=control_prob_array[rand_ctl_index];
-            }else{
-              tmpPercentile[validsgs] = ufvalue;
-            }
-            //tmpProb[validsgs]=1.0; // groups[j].items[k].prob;
-            //if(tmpProb[validsgs]!=1.0){}
-            validsgs++;
-          } //end for k
-            		
-          ComputeLoValue(tmpPercentile, validsgs,randLoValue[randLoValueNum],minPercentile, maxPercentile, tmp_int);
-          randLoValueNum++;
-        }// end for j
-      }//end for i
-      QuicksortF(randLoValue, 0, randLoValueNum-1);
-    }// end if
-    // assigning p value
-    //
-    for (i=0;i<groupNum;i++){
-      if(groups[i].itemNum==sgrnanum){
-        string gn(groups[i].name);
-        if (gene_to_skip.count(gn)>0) continue;
-        if(groups[i].isbad==0){
-          groups[i].pvalue=(double)(bTreeSearchingF(groups[i].loValue-0.000000001, randLoValue, 0, randLoValueNum-1)
-             +bTreeSearchingF(groups[i].loValue+0.000000001, randLoValue, 0, randLoValueNum-1)+1)
-             /2/randLoValueNum;
-        }else{
-          groups[i].pvalue=1.0;
+  LehmerRng rng(123456);
+  std::vector<double> null(nNull);
+  bool haveNull = false;
+  tmp.assign(std::max(maxItemNum, max_perm_size), 0.0);
+  for (std::map<int, int>::iterator it = sizes.begin(); it != sizes.end();
+       ++it) {
+    int size = it->first;
+    if (size <= max_perm_size || !haveNull) {
+      int permSize = std::min(size, max_perm_size);
+      for (int r = 0; r < nNull; r++) {
+        if ((r & 1023) == 0) Rcpp::checkUserInterrupt();
+        for (int k = 0; k < permSize; k++) {
+          double u = rng.uniform();
+          if (useControl) {
+            int idx = (int)(nControl * u);
+            if (idx >= nControl) idx = nControl - 1;
+            tmp[k] = controlPct[idx];
+          } else {
+            tmp[k] = u;
+          }
         }
+        int good = 0;
+        null[r] = computeLoValue(tmp, permSize, minPercentile, max_percentile,
+                                 good);
       }
+      std::sort(null.begin(), null.end());
+      haveNull = true;
     }
-
-  }//end mii iteration
-	
-  QuickSortGroupByLoValue(groups, 0, groupNum-1);
-
-  
-  delete []tmpPercentile;
-  delete []tmpProb;
-  delete []randLoValue;
-  
-  if(UseControlSeq){
-    delete[] control_prob_array;
-  }
-
-  return 1;
-}
-
-//correct the FDR
-int calculateFDRVector(vector<double> & pin, vector<double>& pout){
-  pout.clear();
-  pout.resize(pin.size());
-  if(pin.size()==0) return 0;
-  vector<p_ind> sortp(pin.size());
-  for(int i=0;i<pin.size();i++){
-    sortp[i]=p_ind(pin[i],i);
-  }
-  sort(sortp.begin(),sortp.end());
-  for(int i=0;i<sortp.size();i++){
-    sortp[i].first=sortp[i].first/(i+1.0)*((int)pin.size());
-  }
-  if(sortp[sortp.size()-1].first>1.0){
-    sortp[sortp.size()-1].first=1.0;
-  }
-  for(int i=sortp.size()-2;i>=0;i--){
-    if(sortp[i].first>sortp[i+1].first){
-      sortp[i].first=sortp[i+1].first;
+    for (int g = 0; g < n_groups; g++) {
+      if (itemNum[g] != size || skipped[g]) continue;
+      pvalue[g] = fractionalRank(loValue[g], null);
     }
   }
-  for(int i=0;i<sortp.size();i++){
-    pout[sortp[i].second]=sortp[i].first;
-  }
-  return 0;
-}
 
+  std::vector<double> fdr = adjustFDR(Rcpp::as<std::vector<double> >(pvalue));
 
-
-//Compute False Discovery Rate based on uniform distribution
-//All genes with different #gRNAs are permuted
-int ComputePermutation(GROUP_STRUCT *groups, int groupNum, double minPercentile, double maxPercentile, int numOfRandPass)
-{
-  int i,j,k;
-  double *tmpPercentile;
-  int maxItemNum = 0;
-  int scanPass = numOfRandPass/groupNum+1;
-  double *randLoValue;
-  int randLoValueNum;
-  
-  //WL
-  double *tmpProb;
-  double isallone;
-	
-  for (i=0;i<groupNum;i++){
-    if (groups[i].itemNum>maxItemNum){
-      maxItemNum = groups[i].itemNum;
-    }
-    groups[i].isbad=0;
-  }
-
-  assert(maxItemNum>0);
-	
-  //tmpPercentile = (double *)malloc(maxItemNum*sizeof(double));
-  //tmpProb= (double *)malloc(maxItemNum*sizeof(double));
-  tmpPercentile=new double[maxItemNum];
-  tmpProb=new double[maxItemNum];	
-
-  randLoValueNum = groupNum*scanPass;
-
-  assert(randLoValueNum>0);
-
-  //randLoValue = (double *)malloc(randLoValueNum*sizeof(double));
-  randLoValue=new double[randLoValueNum];
-	
-  randLoValueNum = 0;
-
-  PlantSeeds(123456);
-  
-  PRINT_DEBUG=0;
-  
-  // set up control sequences
-  int n_control=0;
-  double* control_prob_array=NULL;
-  double ufvalue=0.5;
-  int rand_ctl_index=0;
-  int tmp_int;
-  if(UseControlSeq){
-    for(map<string,int>::iterator mit = ControlSeqMap.begin(); mit != ControlSeqMap.end(); mit++){
-      if(ControlSeqPercentile[mit->second]>=0){
-        n_control++;
-      }
-    }
-    control_prob_array=new double[n_control];
-    n_control=0;
-    for(map<string,int>::iterator mit = ControlSeqMap.begin(); mit != ControlSeqMap.end(); mit++){
-      if(ControlSeqPercentile[mit->second]>=0){
-        control_prob_array[n_control]=ControlSeqPercentile[mit->second];
-        n_control++;
-      }
-    }
-    Rcpp::Rcout<<"Total # control sgRNAs: "<<n_control<<endl;
-  }
-  
-  for (i=0;i<scanPass;i++){
-    for (j=0;j<groupNum;j++){
-      isallone=true;
-      int validsgs=0;
-      for (k=0;k<groups[j].itemNum;k++)
-      {
-        if(groups[j].items[k].isChosen==0) continue;
-        ufvalue=Uniform(0.0, 1.0);
-        if(UseControlSeq){
-          rand_ctl_index=(int)(n_control*ufvalue);
-          if(rand_ctl_index>=n_control) rand_ctl_index=n_control-1;
-          tmpPercentile[validsgs]=control_prob_array[rand_ctl_index];
-        }else{
-          tmpPercentile[validsgs] = ufvalue;
-        }
-        tmpProb[validsgs]=groups[j].items[k].prob;
-        if(tmpProb[validsgs]!=1.0)
-        {
-          isallone=false;
-        }
-        validsgs++;
-      } //end for k
-      if(validsgs<=1)
-        isallone=true;
-			
-      if(isallone){
-        ComputeLoValue(tmpPercentile, validsgs,randLoValue[randLoValueNum],minPercentile, maxPercentile, tmp_int);
-      }else{
-        ComputeLoValue_Prob(tmpPercentile, validsgs,randLoValue[randLoValueNum],minPercentile, maxPercentile,tmpProb,tmp_int);
-      }
-      randLoValueNum++;
-    }// end for j
-  }//end for i
-	
-  QuicksortF(randLoValue, 0, randLoValueNum-1);
-  QuickSortGroupByLoValue(groups, 0, groupNum-1);
-  
-  for (i=0;i<groupNum;i++){
-    //groups[i].fdr = (double)(bTreeSearchingF(groups[i].loValue-0.000000001, randLoValue, 0, randLoValueNum-1)
-    // +bTreeSearchingF(groups[i].loValue+0.000000001, randLoValue, 0, randLoValueNum-1)+1)
-    // /2/randLoValueNum/((double)i+0.5)*groupNum;
-    if(groups[i].isbad==0){
-      groups[i].pvalue=(double)(bTreeSearchingF(groups[i].loValue-0.000000001, randLoValue, 0, randLoValueNum-1)
-         +bTreeSearchingF(groups[i].loValue+0.000000001, randLoValue, 0, randLoValueNum-1)+1)
-         /2/randLoValueNum;
-      // groups[i].fdr = groups[i].pvalue/((double)i+1.0)*goodGroupNum;
-      // indexval[goodindex]=i;
-      // goodindex++;
-    }else{
-      groups[i].pvalue=1.0;
-      // groups[i].fdr=1.0;
-    }
-  }
-	
- 
-
-  //free(tmpPercentile);
-  //free(tmpProb);
-  //free(randLoValue);
-  delete []tmpPercentile;
-  delete []tmpProb;
-  delete []randLoValue;
-  
-  if(UseControlSeq){
-    delete[] control_prob_array;
-  }
-
-  return 1;
-}
-
-//QuickSort groups by loValue
-void QuickSortGroupByLoValue(GROUP_STRUCT *groups, int lo, int hi)
-{
-  int i=lo, j=hi;
-  GROUP_STRUCT tmpGroup;
-  double x=groups[(lo+hi)/2].loValue;
-
-  if (hi<lo)
-  {
-    return;
-  }
-
-  //  partition
-  while (i<=j)
-  {    
-    while ((groups[i].loValue<x)&&(i<=j))
-    {
-      i++;
-    }
-    while ((groups[j].loValue>x)&&(i<=j))
-    {
-      j--;
-    }
-    if (i<=j)
-    {
-       memcpy(&tmpGroup,groups+i,sizeof(GROUP_STRUCT));
-       memcpy(groups+i,groups+j,sizeof(GROUP_STRUCT));
-       memcpy(groups+j,&tmpGroup,sizeof(GROUP_STRUCT));
-       i++; j--;
-     }
-   } 
-
-    //  recursion
-    if (lo<j) QuickSortGroupByLoValue(groups, lo, j);
-    if (i<hi) QuickSortGroupByLoValue(groups, i, hi);
-
+  return Rcpp::List::create(
+      Rcpp::Named("items_in_group") = itemNum,
+      Rcpp::Named("lo_value") = loValue, Rcpp::Named("p") = pvalue,
+      Rcpp::Named("FDR") = Rcpp::wrap(fdr),
+      Rcpp::Named("goodsgrna") = goodsgrna,
+      Rcpp::Named("controlsgs") = controlsgs,
+      Rcpp::Named("skipped") = skipped);
 }

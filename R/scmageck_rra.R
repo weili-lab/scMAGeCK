@@ -1,13 +1,14 @@
 scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCTRL = NULL, SIGNATURE = NULL,
     KEEPTMP = FALSE, PATHWAY = FALSE, SAVEPATH = "./",ASSIGNMETHOD='largest', SLOT = 'scale.data') {
-  message('Testing Rcpp:')
-  #z=rcpp_hello_world()
-  #message(str(z))
-  # Since v1.5.1 the RRA algorithm is built in via Rcpp (call_rra); no external
-  # RRA executable is required. Only validate a user-supplied RRAPATH.
-  if (!is.null(RRAPATH) && !file.exists(RRAPATH)) {
-    message("Provided RRAPATH not found; falling back to the built-in RRA.")
-    RRAPATH = NULL
+  # RRA is built in since v1.5.1 and runs in memory since 0.99.3: an
+  # external RRA program and temporary files are no longer used.
+  if (!is.null(RRAPATH)) {
+    warning("RRAPATH is deprecated and ignored; RRA is built into scMAGeCK.",
+      call. = FALSE)
+  }
+  if (!isFALSE(KEEPTMP)) {
+    warning("KEEPTMP is deprecated and ignored; RRA no longer writes ",
+      "temporary files.", call. = FALSE)
   }
   if (!is.null(LABEL)) {
     data_label = LABEL
@@ -26,9 +27,6 @@ scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCT
   if (sum(colnames(bc_dox) %in% c("cell", "barcode", "gene")) != 3) {
     stop("cell, barcode, or gene column names not found in barcode file.")
   }
-  
-  keep_tmp = KEEPTMP
-  message(paste("keep_tmp:", keep_tmp))
   
   if(!is.null(SIGNATURE)) {
     message(paste("ispathway: TRUE"))
@@ -126,8 +124,7 @@ scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCT
         texp = colMeans(scalef[GENE, ])
         texp = sort(texp)
         texp_withg = texp[names(texp) %in% rownames(bc_dox_uq) & !is.na(bc_dox_uq[names(texp), "barcode"])]
-        other_table = get_rank_tables_from_rra(texp_withg, bc_dox_uq, tmpprefix = paste("sample_", runif(1, 
-            1, 10000), sep = ""), rrapath = RRAPATH, keeptmp = keep_tmp, negctrlgenelist = negctrl_gene)
+        other_table = get_rank_tables_from_rra(texp_withg, bc_dox_uq, negctrlgenelist = negctrl_gene)
       }
       if(!is.null(SAVEPATH)){
         write.table(other_table, file = file.path(paste(colnames(gmt)[num], "_RRA.txt",
@@ -150,8 +147,7 @@ scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCT
         texp = colMeans(scalef[target_gene_list, ])
         texp = sort(texp)
         texp_withg = texp[names(texp) %in% rownames(bc_dox_uq) & !is.na(bc_dox_uq[names(texp), "barcode"])]
-        other_table = get_rank_tables_from_rra(texp_withg, bc_dox_uq, tmpprefix = paste("sample_", runif(1,
-            1, 10000), sep = ""), rrapath = RRAPATH, keeptmp = keep_tmp, negctrlgenelist = negctrl_gene)
+        other_table = get_rank_tables_from_rra(texp_withg, bc_dox_uq, negctrlgenelist = negctrl_gene)
         if (!is.null(SAVEPATH)) {
             write.table(other_table, file = file.path(SAVEPATH, paste(data_label, "_PATHWAY", "_RRA.txt", 
                 sep = "")), sep = "\t", quote = FALSE, row.names = FALSE)
@@ -169,8 +165,7 @@ scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCT
             texp = scalef[target_gene, ]
             texp = sort(texp)
             texp_withg = texp[names(texp) %in% rownames(bc_dox_uq) & !is.na(bc_dox_uq[names(texp), "barcode"])]
-            other_table = get_rank_tables_from_rra(texp_withg, bc_dox_uq, tmpprefix = paste("sample_",
-                runif(1, 1, 10000), sep = ""), rrapath = RRAPATH, keeptmp = keep_tmp, negctrlgenelist = negctrl_gene)
+            other_table = get_rank_tables_from_rra(texp_withg, bc_dox_uq, negctrlgenelist = negctrl_gene)
             if (!is.null(SAVEPATH)) {
                 write.table(other_table, file = paste(SAVEPATH, data_label, "_", target_gene, "_RRA.txt",
                   sep = ""), sep = "\t" ,quote = FALSE, row.names = FALSE)

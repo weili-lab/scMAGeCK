@@ -1,103 +1,77 @@
-
-
-get_rank_tables_from_rra <- function(rankexp, bc_dox_u, rrapath = NULL, pcutoff = 0.3, tmpprefix = paste("sample_", 
-    runif(1, 1, 10000), sep = ""), negctrlgenelist = "NonTargetingControlGuideForHuman", more_rra = "", 
-    negsel = TRUE, possel = TRUE, keeptmp = FALSE) {
-    rankexp = rankexp[names(rankexp) %in% rownames(bc_dox_u) & !is.na(bc_dox_u[names(rankexp), "barcode"])]
+# Robust rank aggregation (RRA) of cells into their target genes.
+#
+# rankexp: named numeric vector of expression values, one per cell.
+# bc_dox_u: data frame of cell assignments with rownames = cell names and
+#   columns "barcode" and "gene". A gene entry may list several genes
+#   separated by commas.
+# pcutoff: percentile cutoff used for the RRA score.
+# negctrlgenelist: genes whose cells form the negative-control null; NULL
+#   uses a uniform null.
+# negsel, possel: test for decreased (low) and increased (high) expression.
+#
+# Returns a data frame with one row per gene and the columns
+# items_in_group, lo_value, p, FDR and goodsgrna, suffixed .low and .high
+# when both directions are tested; NULL if fewer than 3 cells are assigned.
+get_rank_tables_from_rra <- function(rankexp, bc_dox_u, pcutoff = 0.3,
+    negctrlgenelist = "NonTargetingControlGuideForHuman", negsel = TRUE,
+    possel = TRUE) {
+    rankexp <- rankexp[names(rankexp) %in% rownames(bc_dox_u) &
+        !is.na(bc_dox_u[names(rankexp), "barcode"])]
     if (length(rankexp) < 3) {
         message("Error: cannot find enough cells.")
         return(NULL)
     }
-    rankexp = sort(rankexp)
-    
-    texp_guide_ass = bc_dox_u[names(rankexp), "barcode"]
-    texp_gene_ass = bc_dox_u[names(rankexp), "gene"]
-    texp_guide_ass1 = paste(texp_guide_ass, seq_along(texp_guide_ass), sep = "_r")
-    
-    rra_oframe = data.frame(guide = texp_guide_ass1, gene = texp_gene_ass, list = rep("list", length(texp_guide_ass)), 
-        value = rankexp, prob = rep(1, length(texp_guide_ass)), chosen = rep(1, length(texp_guide_ass)))
-    low_file = paste(tmpprefix, "_rra_low.txt", sep = "")
-    write.table(rra_oframe, file = low_file, row.names = FALSE, quote = FALSE, sep = "\t")
-    
-    
-    rra_oframe_h = rra_oframe
-    rra_oframe_h[, "value"] = -1 * rra_oframe_h[, "value"]
-    rra_oframe_h = rra_oframe_h[order(rra_oframe_h[, "value"]), ]
-    high_file = paste(tmpprefix, "_rra_high.txt", sep = "")
-    write.table(rra_oframe_h, file = high_file, row.names = FALSE, quote = FALSE, sep = "\t")
-    ngguidefile = paste(tmpprefix, "_negctrl.txt", sep = "")
-    
+    rankexp <- sort(rankexp)
+    guide <- bc_dox_u[names(rankexp), "barcode"]
+    gene <- as.character(bc_dox_u[names(rankexp), "gene"])
+    # item names as used by MAGeCK; they set the order of the control null
+    item_name <- paste(guide, seq_along(guide), sep = "_r")
+
+    # group membership: a cell belongs to every gene listed in its entry
+    gene_split <- strsplit(gene, ",", fixed = TRUE)
+    member_gene <- unlist(gene_split)
+    group_name <- unique(member_gene)
+    member_item <- rep(seq_along(gene_split), lengths(gene_split))
+    member_group <- match(member_gene, group_name)
+
+    control_items <- integer(0)
+    skip_group <- rep(FALSE, length(group_name))
     if (!is.null(negctrlgenelist)) {
-        ngguidelist = texp_guide_ass1[texp_gene_ass %in% negctrlgenelist]
-        write.table(ngguidelist, file = ngguidefile, sep = "\t", row.names = FALSE, col.names = FALSE, 
-            quote = FALSE)
-        ngguidecommand = c("--control", ngguidefile)
-	for (nggene in negctrlgenelist) {
-	    ngguidecommand=c(ngguidecommand, "--skip-gene", nggene)
-	}
-    } else {
-        ngguidecommand = ""
-    }
-    if (is.null(rrapath)) {
-        rracommand = "RRA"
-    } else {
-        rracommand = rrapath
-    }
-    
-    rra_low_out = paste(tmpprefix, "_rra_low.out", sep = "")
-    rra_c_vector = c(rracommand, "-i", low_file, "-o", rra_low_out, ngguidecommand, "-p", pcutoff, 
-		     "--max-sgrnapergene-permutation", "10000", 
-        more_rra)
-    rra_c = paste(rra_c_vector)
-    if (negsel) {
-        #message(rra_c)
-        #system(rra_c, ignore.stdout = TRUE, ignore.stderr = TRUE)
-        call_rra(rra_c_vector)
-        #call_rra()
-    }
-    
-    rra_high_out = paste(tmpprefix, "_rra_high.out", sep = "")
-    rra_c_vector = c(rracommand, "-i", high_file, "-o", rra_high_out, ngguidecommand, "-p", pcutoff, 
-			 "--max-sgrnapergene-permutation", "10000", 
-        more_rra)
-    rra_c = paste(rra_c_vector)
-    if (possel) {
-        #message(rra_c)
-        #system(rra_c, ignore.stdout = TRUE, ignore.stderr = TRUE)
-        call_rra(rra_c_vector)
-        #call_rra()
-    }
-    
-    # merge both
-    if (negsel) {
-        frame_l = read.table(rra_low_out, header = TRUE, as.is = TRUE, row.names = 1, na.strings = "")
-    }
-    if (possel) {
-        frame_h = read.table(rra_high_out, header = TRUE, as.is = TRUE, row.names = 1, na.strings = "")
-    }
-    
-    if (negsel & !possel) {
-        system(paste("rm", low_file, rra_low_out))
-        if (!is.null(negctrlgenelist)) {
-            system(paste("rm", ngguidefile))
+        control_items <- which(gene %in% negctrlgenelist)
+        control_items <- control_items[order(item_name[control_items],
+            method = "radix")]
+        skip_group <- group_name %in% negctrlgenelist
+        if (length(control_items) == 0) {
+            warning("No cells of the negative control gene(s) ",
+                paste(negctrlgenelist, collapse = ", "),
+                " found; using a uniform null distribution.", call. = FALSE)
         }
+    }
+
+    run_one <- function(values) {
+        res <- rra_core(values, member_item, member_group, length(group_name),
+            control_items, skip_group, pcutoff, 10000L)
+        # genes made only of control cells are not reported
+        keep <- res$controlsgs < res$items_in_group
+        # values are rounded as in the RRA output file of earlier versions
+        frame <- data.frame(items_in_group = res$items_in_group,
+            lo_value = as.numeric(sprintf("%.4e", res$lo_value)),
+            p = as.numeric(sprintf("%.4e", res$p)),
+            FDR = as.numeric(sprintf("%f", res$FDR)),
+            goodsgrna = res$goodsgrna, row.names = group_name)[keep, ]
+        frame[order(frame$lo_value), ]
+    }
+    if (negsel) {
+        frame_l <- run_one(unname(rankexp))
+    }
+    if (possel) {
+        frame_h <- run_one(-unname(rankexp))
+    }
+    if (negsel && !possel) {
         return(frame_l)
     }
-    if (!negsel & possel) {
-        system(paste("rm", high_file, rra_high_out))
-        if (!is.null(negctrlgenelist)) {
-            system(paste("rm", ngguidefile))
-        }
+    if (!negsel && possel) {
         return(frame_h)
     }
-    report_f = merge(frame_l, frame_h, by = 0, suffixes = c(".low", ".high"))
-    
-    if (!keeptmp) {
-        system(paste("rm", low_file, high_file, rra_low_out, rra_high_out))
-        if (!is.null(negctrlgenelist)) {
-            system(paste("rm", ngguidefile))
-        }
-    }
-    return(report_f)
+    merge(frame_l, frame_h, by = 0, suffixes = c(".low", ".high"))
 }
-TRUE

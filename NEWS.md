@@ -1,3 +1,29 @@
+# scMAGeCK 0.99.3
+
+Bioconductor review, round 2 (R code). In progress.
+
+* RRA now runs in memory. The bundled MAGeCK RRA code was called as if it were
+  the standalone RRA program: R wrote the ranking and control lists to
+  temporary files in the working directory, the C++ code parsed a
+  command-line-style argument vector, wrote a result file, and R read it back
+  and deleted the files with `system("rm")`. It is now called through a
+  single Rcpp function that takes R vectors and returns the results, with no
+  files and no console output. Results are unchanged: identical to 0.99.2,
+  including the fixed seed of the permutation null.
+* Fixed a crash (or, at best, wrong p-values) when one R session ran RRA with a
+  negative control gene and later without one: the old C++ code kept the
+  control list in global state between calls. A control gene with no cells
+  now falls back to a uniform null with a warning instead of reading invalid
+  memory.
+* `scmageck_rra()`: `RRAPATH` and `KEEPTMP` are deprecated and ignored, with a
+  warning when set.
+* Removed unused C++ code (file parsing, command-line handling, the
+  probability-weighted score, a second permutation scheme, the separate
+  random-number library and `rcpp_hello_world()`): about 2,700 lines of C++
+  down to under 600.
+* Added unit tests (testthat) for RRA, including a pure-R reference for the
+  RRA scores.
+
 # scMAGeCK 0.99.2
 
 Bioconductor review, round 2 (packaging, namespace and documentation; no

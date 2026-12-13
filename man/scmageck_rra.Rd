@@ -26,9 +26,9 @@ Genes whose expressions are to be tested. Multiple genes can be provided,
 separated by ",". For example, "MKI67,TP53"
 }
   \item{RRAPATH}{
-Deprecated and ignored; retained only for backward compatibility. Since
-version 1.5.1 the RRA algorithm is built into the package through Rcpp, so no
-external executable is needed, and any value supplied here has no effect.
+Deprecated and ignored, with a warning if supplied; retained only for
+backward compatibility. Since version 1.5.1 the RRA algorithm is built into
+the package through Rcpp, so no external executable is needed.
 }
   \item{LABEL}{
 The label of the output file.
@@ -38,7 +38,8 @@ The name of the negative control gene. For example, "NonTargetingControlGuideFor
 Default is NULL (do not use any negative controls).
 }
   \item{KEEPTMP}{
-Keep temporary files.
+Deprecated and ignored, with a warning if not \code{FALSE}. Since version
+0.99.3 RRA runs in memory and writes no temporary files.
 }
   \item{PATHWAY}{
 Treat genes in --GENE option as a pathway. In other words, the averaged 
