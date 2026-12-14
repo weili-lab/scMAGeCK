@@ -9,7 +9,8 @@ RRA or LR test.
 }
 \usage{
 selectPlot(GENE = NULL, lr_result = NULL, CUTOFF = 0.05, ADJ = "fdr", 
-RRA_re1 = NULL, RRA_re2 = NULL, TYPE = c("rra", "lr"), QUALITY = 10)
+RRA_re1 = NULL, RRA_re2 = NULL, TYPE = c("rra", "lr"), QUALITY = 10,
+TARGET = NULL)
 
 }
 \arguments{
@@ -40,6 +41,12 @@ gene selection under two different cell condition.
   \item{QUALITY}{
 The number of single-cells that passes the threshold when use the RRA test, default is 10.
 Lower quality could improve the sensitivity but reduce accuracy.
+}
+  \item{TARGET}{
+For RRA results of several genes or gene sets, as returned by
+\code{\link{scmageck_rra}} with \code{GENE = "A,B"} or \code{SIGNATURE}:
+the gene or gene set to plot (a value of the \code{target_gene} or
+\code{gene_set} column). Not needed for results of a single target.
 }
 }
 \value{

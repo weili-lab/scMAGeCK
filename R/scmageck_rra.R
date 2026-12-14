@@ -79,9 +79,13 @@ scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCT
   # ensure the object is compatible with the installed Seurat version
   targetobj = UpdateSeuratObject(targetobj)
   # check if names are consistent
-  bc_dox$cell = match_cell_names(bc_dox$cell, colnames(x = targetobj))
-  bc_dox_uq$cell = match_cell_names(bc_dox_uq$cell, colnames(x = targetobj))
-  rownames(bc_dox_uq) = bc_dox_uq$cell
+  matched_cells = match_cell_names(bc_dox$cell, colnames(x = targetobj))
+  if (!identical(matched_cells, as.character(bc_dox$cell))) {
+    # the suffix was removed: rename the assigned cells the same way
+    bc_dox_uq$cell = sub("-\\d$", "", bc_dox_uq$cell)
+    rownames(bc_dox_uq) = bc_dox_uq$cell
+  }
+  bc_dox$cell = matched_cells
   # run RRA ####
   #scalef = GetAssayData(object = targetobj, slot = "scale.data")
   scalef=getscaledata(targetobj,slot=SLOT)

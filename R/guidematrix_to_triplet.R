@@ -22,7 +22,10 @@ guidematrix_to_triplet <- function(count_mat, RDS, guide_to_gene = NULL) {
 
   # non-zero entries, in column-major order
   if (methods::is(count_mat, "sparseMatrix")) {
-    tm = methods::as(count_mat, "TsparseMatrix")
+    # general numeric form: pattern (0/1) or symmetric matrices have no x
+    # slot or store only one triangle
+    tm = methods::as(methods::as(methods::as(count_mat, "dMatrix"),
+      "generalMatrix"), "TsparseMatrix")
     i = tm@i + 1L
     j = tm@j + 1L
     x = tm@x

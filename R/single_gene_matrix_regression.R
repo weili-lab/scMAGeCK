@@ -69,7 +69,10 @@ single_gene_matrix_regression <- function(targetobj, ngctrlgene = c("NonTargetin
         rownames(Xmat) = select_cells
         colnames(Xmat) = levels(tgphenotype)
         for (cnl in colnames(indmatrix)) {
-            cellns = which(indmatrix[, cnl] == TRUE)  #make sure indmatrix 
+            # by cell name: indmatrix may contain cells missing from the
+            # expression layer, so its row positions differ from Xmat's
+            cellns = rownames(indmatrix)[which(indmatrix[, cnl] == TRUE)]
+            cellns = cellns[cellns %in% select_cells]
             if (cnl %in% ngctrlgene) {
                 Xmat[cellns, "NegCtrl"] = 1
             } else {

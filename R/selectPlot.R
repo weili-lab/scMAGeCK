@@ -1,6 +1,31 @@
 selectPlot <- function(GENE = NULL, lr_result = NULL, CUTOFF = 0.05, ADJ = "fdr", 
-                       RRA_re1 = NULL, RRA_re2 = NULL, TYPE = c("rra", "lr"), QUALITY = 10) {
+                       RRA_re1 = NULL, RRA_re2 = NULL, TYPE = c("rra", "lr"), QUALITY = 10,
+                       TARGET = NULL) {
   TYPE <- match.arg(TYPE)
+  # scmageck_rra() stacks the results of several genes or gene sets; keep
+  # the rows of one target
+  pick_target <- function(tab) {
+    col <- intersect(c("target_gene", "gene_set"), colnames(tab))
+    if (is.null(tab) || length(col) == 0) {
+      return(tab)
+    }
+    targets <- unique(tab[[col[1]]])
+    if (is.null(TARGET)) {
+      if (length(targets) > 1) {
+        stop("The RRA results contain several targets (",
+          paste(targets, collapse = ", "), "); choose one with TARGET.")
+      }
+      return(tab)
+    }
+    if (!TARGET %in% targets) {
+      stop("TARGET ", TARGET, " not found in the RRA results.")
+    }
+    tab[tab[[col[1]]] == TARGET, , drop = FALSE]
+  }
+  if (TYPE == "rra") {
+    RRA_re1 <- pick_target(RRA_re1)
+    RRA_re2 <- pick_target(RRA_re2)
+  }
   if (TYPE == "lr") {
     target_gene_list = strsplit(GENE, ",")[[1]]
     target_gene_list = trimws(target_gene_list)

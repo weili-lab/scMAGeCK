@@ -68,6 +68,11 @@ Bioconductor review, round 2 (R code). In progress.
   target gene of each guide (by default each guide is its own target). It
   also referred to the input path instead of the loaded object when checking
   cell names, and used the deprecated `dgTMatrix` class.
+* `scmageck_lr()` assigned guides to cells by row position in the guide
+  matrix, which shifted the assignments when the guide table contained cells
+  missing from the expression layer; it now matches cells by name.
+* `selectPlot()` gains `TARGET` to choose one gene or gene set from the
+  stacked results that `scmageck_rra()` now returns for several targets.
 * Removed eight unused internal functions (`plot_gi_genes`,
   `plot_single_genes`, `sel_lr`, `sel_rra`, `violin_plot`, `dis_grna`,
   `prepare_matrix_for_pair_reg`, `prepare_matrix_for_pair_reg_indmat`).

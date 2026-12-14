@@ -193,8 +193,14 @@ featurePlot <- function(RDS, TYPE = c("Dis", "Vln", "ECDF", "Den"), BARCODE = NU
             theme(title = element_text(size = title.size)) +
             theme(legend.text = element_text(size = legend.text))
         } else {
-          # too few cells for a density estimate: show the sgRNA expression
-          p <- da + ggtitle("Density of sgRNAs")
+          # too few cells for a density estimate: colour cells by the summed
+          # counts of the requested guides (0 for cells without them)
+          sums <- grna[rownames(emb), "grna"]
+          sums[is.na(sums)] <- 0
+          da$data[[4]] <- sums
+          colnames(da$data)[4] <- target_sgrna_list[1]
+          p <- da + scale_colour_gradient(low = "lightgrey", high = "blue",
+            limits = range(sums)) + ggtitle("Density of sgRNAs")
         }
         return (p)
     } else {
