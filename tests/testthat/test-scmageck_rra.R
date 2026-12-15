@@ -15,7 +15,7 @@ test_that("scmageck_rra writes no files unless SAVEPATH is set", {
     withr::local_dir(wd)
     suppressMessages(scmageck_rra(d$barcode, d$obj, GENE = "F1"))
     expect_length(list.files(wd, recursive = TRUE), 0)
-    out <- file.path(wd, "out")
+    out <- file.path(wd, "out", "nested")
     suppressMessages(scmageck_rra(d$barcode, d$obj, GENE = "F1",
         LABEL = "x", SAVEPATH = out))
     expect_true(file.exists(file.path(out, "x_F1_RRA.txt")))

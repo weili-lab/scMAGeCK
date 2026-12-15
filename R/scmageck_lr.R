@@ -53,6 +53,10 @@ scmageck_lr <- function(BARCODE, RDS, NEGCTRL, SELECT_GENE = NULL, LABEL = NULL,
   bc_dox$cell = match_cell_names(bc_dox$cell, colnames(x = targetobj))
   # bc_dox[,1]=sub('-\\d$','',bc_dox[,1])
   
+  if (!is.null(SAVEPATH)) {
+    dir.create(SAVEPATH, recursive = TRUE, showWarnings = FALSE)
+  }
+
   # convert to ind_matrix ####
   ind_matrix <- frame2indmatrix(bc_dox, targetobj)
   message(paste("Index matrix dimension:", nrow(ind_matrix), ",", ncol(ind_matrix)))

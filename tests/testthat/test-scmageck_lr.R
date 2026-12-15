@@ -16,7 +16,8 @@ test_that("scmageck_lr runs on a Seurat v5 object and writes no files", {
 
 test_that("scmageck_lr saves results when SAVEPATH is set", {
     d <- simulate_seurat()
-    out <- withr::local_tempdir()
+    # a directory that does not exist yet is created
+    out <- file.path(withr::local_tempdir(), "new", "dir")
     set.seed(1)
     suppressMessages(scmageck_lr(d$barcode, d$obj, NEGCTRL = "NTC",
         PERMUTATION = 5, GENE_FRAC = 0.1, LABEL = "x", SAVEPATH = out))
