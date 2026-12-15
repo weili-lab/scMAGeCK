@@ -1,5 +1,5 @@
 scmageck_lr <- function(BARCODE, RDS, NEGCTRL, SELECT_GENE = NULL, LABEL = NULL, PERMUTATION = NULL,
-    SIGNATURE = NULL, SAVEPATH = "./", LAMBDA = 0.01, GENE_FRAC = 0.01, SLOT = 'scale.data') {
+    SIGNATURE = NULL, SAVEPATH = NULL, LAMBDA = 0.01, GENE_FRAC = 0.01, SLOT = 'scale.data') {
   if (!is.null(LABEL)) {
     data_label = LABEL
   } else {
@@ -50,19 +50,13 @@ scmageck_lr <- function(BARCODE, RDS, NEGCTRL, SELECT_GENE = NULL, LABEL = NULL,
   # ensure the object is compatible with the installed Seurat version
   targetobj = UpdateSeuratObject(targetobj)
   # check if names are consistent 
-  nmatch = sum(bc_dox[, 'cell'] %in% colnames(x = targetobj))
-  if (nmatch == 0) {
-    message("Cell names in expression matrix and barcode file do not match. Try to remove possible trailing \"-1\"s...")
-    if (length(grep("-\\d$", bc_dox[, 'cell'])) > 0) {
-      bc_dox[, 1] = sub("-\\d$", "", bc_dox[, 'cell'])
-    }
-    nmatch = sum(bc_dox[, 'cell'] %in% colnames(x = targetobj))
-    if (nmatch == 0) {
-      stop("No cell names match in expression matrix and barcode file.")
-    }
-  }
+  bc_dox$cell = match_cell_names(bc_dox$cell, colnames(x = targetobj))
   # bc_dox[,1]=sub('-\\d$','',bc_dox[,1])
   
+  if (!is.null(SAVEPATH)) {
+    dir.create(SAVEPATH, recursive = TRUE, showWarnings = FALSE)
+  }
+
   # convert to ind_matrix ####
   ind_matrix <- frame2indmatrix(bc_dox, targetobj)
   message(paste("Index matrix dimension:", nrow(ind_matrix), ",", ncol(ind_matrix)))
@@ -86,11 +80,16 @@ scmageck_lr <- function(BARCODE, RDS, NEGCTRL, SELECT_GENE = NULL, LABEL = NULL,
       sig_pval = Amat_sig_lst[[2]]
       sig_re <- getsigresult(signature_score = sig_score, signature_pval = sig_pval)
       sig_re$Fdr <- p.adjust(sig_re$p_value, method = "fdr")
-      write.table(data.frame(sig_re), file = file.path(SAVEPATH, paste(data_label, "_signature.txt", sep = "")),
-                  sep = "\t", quote = FALSE, row.names = FALSE)
+      if (!is.null(SAVEPATH)) {
+        write.table(data.frame(sig_re), file = file.path(SAVEPATH, paste(data_label, "_signature.txt", sep = "")),
+                    sep = "\t", quote = FALSE, row.names = FALSE)
+      }
       return(list(sig_result=data.frame(sig_re),
              regression_matrix=list(Xmat=Xmat,Ymat=sig_mat)))
     }
+    warning("None of the gene signatures was found in the expression matrix.",
+      call. = FALSE)
+    return(NULL)
   } else {
     # remove values in Y mat
     Amat_pm_lst = getsolvedmatrix_with_permutation_cell_label(Xmat, Ymat, lambda = LAMBDA, npermutation = n_permutation)

@@ -9,7 +9,7 @@ expression of every gene in the dataset.
 }
 \usage{
 scmageck_lr(BARCODE, RDS, NEGCTRL, SELECT_GENE=NULL, LABEL = NULL,  
-PERMUTATION = NULL, SIGNATURE = NULL, SAVEPATH = "./",LAMBDA=0.01,GENE_FRAC=0.01,SLOT='scale.data')
+PERMUTATION = NULL, SIGNATURE = NULL, SAVEPATH = NULL, LAMBDA = 0.01,GENE_FRAC=0.01,SLOT='scale.data')
 }
 \arguments{
   \item{BARCODE}{
@@ -35,8 +35,8 @@ The label of the output file.
 The number of permutations for p value calculation.
 }
   \item{SAVEPATH}{
-The save path of result. Default save path is the current working directory. 
-If you don't need save the result, set SAVEPATH as NULL.
+Directory to save the results to, created if needed. The default,
+\code{NULL}, saves nothing and only returns the results.
 }
   \item{LAMBDA}{
 A parameter for the LR model for ridge regression. Default: 0.01.

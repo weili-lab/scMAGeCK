@@ -7,7 +7,7 @@ Assign single-cell identity to the genes being perturbed
 assign the identity of single cells, by adding a gene column to the metadata.
 }
 \usage{
-assign_cell_identity(BARCODE, RDS, ASSIGNMETHOD='unique') 
+assign_cell_identity(BARCODE, RDS, ASSIGNMETHOD = c("unique", "largest"))
 }
 \arguments{
   \item{BARCODE}{

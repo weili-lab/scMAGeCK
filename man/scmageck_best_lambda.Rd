@@ -33,11 +33,19 @@ scmageck_best_lambda(
   A character string to be used as a pseudogene to evaluate the false positive rate. The default value for pseudogene_label is PSEUDO_GENE.
   }
   \item{pseudogene_num}{
-  An integer value indicating the number of cells that should be selected as pseudogenes for false positive rate evaluation. The default value for pseudogene_num is 250.
+  The number of non-targeting control cells relabelled as a pseudogene for
+  false positive rate evaluation. The default is 250. If there are no more
+  control cells than this, half of them are used, with a warning.
   }
 }
 \value{
-The output of the function is a data frame containing the lambda value and the corresponding false positive rate on the negative control samples. Additionally, the function generates a plot showing the relationship between lambda and the false positive rate.
+A data frame with one row per lambda (row names: the lambda values) and the
+columns \code{fp}, the fraction of pseudogene cells classified as perturbed
+(effect > 0.5), and \code{log10(lambda)}. The function also plots the false
+positive rate against \code{log10(lambda)}. The pseudogene cells are drawn at
+random; call \code{set.seed()} first for reproducible results. The object
+must have a \code{gene} metadata column, as added by
+\code{\link{assign_cell_identity}} or \code{\link{pre_processRDS}}.
 }
 \seealso{
 \code{\link{scmageck_eff_estimate}} \href{https://github.com/weili-lab/scMAGeCK}{scMAGeCK on GitHub}

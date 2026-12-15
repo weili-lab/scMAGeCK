@@ -1,6 +1,6 @@
-featurePlot <- function(RDS, TYPE = plot.type, BARCODE = NULL, sgRNA = NULL, GENE = NULL, CONTROL = NULL, GROUP2=NULL, SLOT='data', 
+featurePlot <- function(RDS, TYPE = c("Dis", "Vln", "ECDF", "Den"), BARCODE = NULL, sgRNA = NULL, GENE = NULL, CONTROL = NULL, GROUP2=NULL, SLOT='data', 
     palette = NULL, label.size = 3, axis.size = 12, title.size = 15, legend.text = 10, fill = "#56B4E9")  {
-  
+  TYPE <- match.arg(TYPE)
   p<-NULL
   if (TYPE == "Dis") {
     if (is.null(BARCODE)) {
@@ -13,17 +13,7 @@ featurePlot <- function(RDS, TYPE = plot.type, BARCODE = NULL, sgRNA = NULL, GEN
     }
     
     # check if names are consistent
-    nmatch = sum(bc_dox[, 1] %in% colnames(x = RDS))
-    if (nmatch == 0) {
-      message("Cell names in expression matrix and barcode file do not match. Try to remove possible trailing \"-1\"s...")
-      if (length(grep("-\\d$", bc_dox[, 1])) > 0) {
-        bc_dox[, 1] = sub("-\\d$", "", bc_dox[, 1])
-      }
-      nmatch = sum(bc_dox[, 1] %in% colnames(x = RDS))
-      if (nmatch == 0) {
-        stop("No cell names match in expression matrix and barcode file.")
-      }
-    }
+    bc_dox$cell = match_cell_names(bc_dox$cell, colnames(x = RDS))
     
     L <- unique(bc_dox$cell)
     output <- NULL
@@ -140,7 +130,7 @@ featurePlot <- function(RDS, TYPE = plot.type, BARCODE = NULL, sgRNA = NULL, GEN
       if (TYPE == "Vln"){
           p <- ggplot(gene, aes(x = label, y = genes, fill = label)) + geom_violin() + 
             # geom_violin(trim=FALSE) +  ## trim the figure
-            stat_summary(fun.y=mean, geom="point", size=1, color = "black") + labs(y = "Gene expression_lg(TPM)", subtitle = eq)
+            stat_summary(fun=mean, geom="point", size=1, color = "black") + labs(y = "Gene expression_lg(TPM)", subtitle = eq)
             
           if (!is.null(palette)) {
             p <- p + scale_fill_brewer(palette = palette) + theme_classic() + ggtitle(paste(GENE, "gene expression")) + 
@@ -187,24 +177,30 @@ featurePlot <- function(RDS, TYPE = plot.type, BARCODE = NULL, sgRNA = NULL, GEN
         grna <- subset(grna, grna > 0)
         grna <- grna["grna"]
         da <- FeaturePlot(RDS, target_sgrna_list[1])
-        da_1 <- da$data
-        num <- nrow(da_1)/3
-        da_1 <- da_1[-4]
-        data <- merge(da_1, grna, by = 0, all = FALSE)
-        if (nrow(data) >= num) {
-          p <- ggplot(data, aes(UMAP_1, UMAP_2, z = data[[5]])) + geom_density2d(aes(colour = after_stat(level))) + 
-            scale_color_gradientn(colours = colfunc(4)) + ggtitle(paste("Density of sgRNAs")) + theme_bw()
-          p + theme(axis.text = element_text(size = axis.size)) + theme(title = element_text(size = title.size)) + 
-            theme(legend.text = element_text(size = legend.text)) 
+        # the first two columns are the embedding coordinates; their names
+        # depend on the reduction and Seurat version (UMAP_1 or umap_1)
+        emb <- da$data[, 1:2]
+        axis_names <- colnames(emb)
+        colnames(emb) <- c("dim_1", "dim_2")
+        data <- merge(emb, grna, by = 0, all = FALSE)
+        if (nrow(data) >= nrow(emb) / 3) {
+          p <- ggplot(data, aes(dim_1, dim_2)) +
+            geom_density2d(aes(colour = after_stat(level))) +
+            scale_color_gradientn(colours = colfunc(4)) +
+            ggtitle(paste("Density of sgRNAs")) + xlab(axis_names[1]) +
+            ylab(axis_names[2]) + theme_bw() +
+            theme(axis.text = element_text(size = axis.size)) +
+            theme(title = element_text(size = title.size)) +
+            theme(legend.text = element_text(size = legend.text))
         } else {
-          data <- merge(da_1, grna, by = 0, all = TRUE)
-          data[is.na(data)] <- "0"
-          rownames(data) <- data[[1]]
-          data <- data[-1]
-          colnames(data)[4] <- target_sgrna_list[1]
-          data[[4]] <- as.numeric(data[[4]])
-          da$data <- data
-          da + ggtitle("Density of sgRNAs")
+          # too few cells for a density estimate: colour cells by the summed
+          # counts of the requested guides (0 for cells without them)
+          sums <- grna[rownames(emb), "grna"]
+          sums[is.na(sums)] <- 0
+          da$data[[4]] <- sums
+          colnames(da$data)[4] <- target_sgrna_list[1]
+          p <- da + scale_colour_gradient(low = "lightgrey", high = "blue",
+            limits = range(sums)) + ggtitle("Density of sgRNAs")
         }
         return (p)
     } else {

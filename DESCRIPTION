@@ -1,7 +1,7 @@
 Package: scMAGeCK
 Type: Package
 Title: Identify genes associated with multiple expression phenotypes in single-cell CRISPR screening data
-Version: 0.99.2
+Version: 0.99.3
 Date: 2026-12-11
 Authors@R: c(
     person("Wei", "Li", email = "li.david.wei@gmail.com", role = c("aut", "cre", "cph"),
@@ -35,5 +35,6 @@ NeedsCompilation: yes
 Depends: R (>= 4.6.0)
 Imports: Seurat (>= 5.0.0), ggplot2, stats, utils, methods, graphics, grDevices, Rcpp
 LinkingTo: Rcpp
-Suggests: knitr, rmarkdown, BiocStyle
+Suggests: knitr, rmarkdown, BiocStyle, testthat (>= 3.0.0), withr, Matrix
 VignetteBuilder: knitr
+Config/testthat/edition: 3

@@ -24,14 +24,14 @@ select_target_gene<-function(rds_object, bc_frame,perturb_gene, non_target_ctrl,
     if(length(cell_perturb)==0){
       stop(paste('No cells express sgRNAs targeting perturbed gene:',perturb_gene,'. Check whether (1) your cell names in barcode file match cell names in your Seurat object; and (2) there are cells that express sgRNAs targeting ',perturb_gene,'.'))
     }else{
-      warnings(paste('Only ',length(cell_perturb),'cells express sgRNAs targeting perturbed gene:',perturb_gene))
+      warning(paste('Only ',length(cell_perturb),'cells express sgRNAs targeting perturbed gene:',perturb_gene))
     }
   }
   if(length(cell_ctrl)<10){
     if(length(cell_ctrl)==0){
       stop(paste('No cells express negative control sgRNAs:',non_target_ctrl,'. Check whether (1) your cell names in barcode file match cell names in your Seurat object; and (2) there are cells that express sgRNAs targeting ',non_target_ctrl,'.'))
     }else{
-      warnings(paste('Only ',length(cell_ctrl),'cells express sgRNAs targeting perturbed gene:',non_target_ctrl))
+      warning(paste('Only ',length(cell_ctrl),'cells express sgRNAs targeting perturbed gene:',non_target_ctrl))
     }
   }
   cells_perturb_meta=rep('Others',length(Cells(rds_object)))

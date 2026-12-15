@@ -5,31 +5,32 @@
 
 using namespace Rcpp;
 
-// rcpp_hello_world
-List rcpp_hello_world();
-RcppExport SEXP _scMAGeCK_rcpp_hello_world() {
+#ifdef RCPP_USE_GLOBAL_ROSTREAM
+Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
+Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
+#endif
+
+// rra_core
+Rcpp::List rra_core(Rcpp::NumericVector values, Rcpp::IntegerVector member_item, Rcpp::IntegerVector member_group, int n_groups, Rcpp::IntegerVector control_items, Rcpp::LogicalVector skip_group, double max_percentile, int max_perm_size);
+RcppExport SEXP _scMAGeCK_rra_core(SEXP valuesSEXP, SEXP member_itemSEXP, SEXP member_groupSEXP, SEXP n_groupsSEXP, SEXP control_itemsSEXP, SEXP skip_groupSEXP, SEXP max_percentileSEXP, SEXP max_perm_sizeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    rcpp_result_gen = Rcpp::wrap(rcpp_hello_world());
-    return rcpp_result_gen;
-END_RCPP
-}
-// call_rra
-int call_rra(std::vector<std::string>& RRA_parameters);
-RcppExport SEXP _scMAGeCK_call_rra(SEXP RRA_parametersSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< std::vector<std::string>& >::type RRA_parameters(RRA_parametersSEXP);
-    rcpp_result_gen = Rcpp::wrap(call_rra(RRA_parameters));
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type values(valuesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type member_item(member_itemSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type member_group(member_groupSEXP);
+    Rcpp::traits::input_parameter< int >::type n_groups(n_groupsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type control_items(control_itemsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::LogicalVector >::type skip_group(skip_groupSEXP);
+    Rcpp::traits::input_parameter< double >::type max_percentile(max_percentileSEXP);
+    Rcpp::traits::input_parameter< int >::type max_perm_size(max_perm_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rra_core(values, member_item, member_group, n_groups, control_items, skip_group, max_percentile, max_perm_size));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_scMAGeCK_rcpp_hello_world", (DL_FUNC) &_scMAGeCK_rcpp_hello_world, 0},
-    {"_scMAGeCK_call_rra", (DL_FUNC) &_scMAGeCK_call_rra, 1},
+    {"_scMAGeCK_rra_core", (DL_FUNC) &_scMAGeCK_rra_core, 8},
     {NULL, NULL, 0}
 };
 

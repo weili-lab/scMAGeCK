@@ -1,3 +1,86 @@
+# scMAGeCK 0.99.3
+
+Bioconductor review, round 2 (R code). In progress.
+
+* RRA now runs in memory. The bundled MAGeCK RRA code was called as if it were
+  the standalone RRA program: R wrote the ranking and control lists to
+  temporary files in the working directory, the C++ code parsed a
+  command-line-style argument vector, wrote a result file, and R read it back
+  and deleted the files with `system("rm")`. It is now called through a
+  single Rcpp function that takes R vectors and returns the results, with no
+  files and no console output.
+* The RRA permutation null now draws from R's random number generator
+  instead of a private generator with a fixed seed, so results follow
+  `set.seed()`. RRA scores (`lo_value`) are unchanged; p-values and FDRs
+  differ from 0.99.2 within Monte Carlo error (on the package's example data,
+  by at most 0.006 in p). Before this switch, the new code was checked to
+  give results identical to 0.99.2.
+* Fixed a crash (or, at best, wrong p-values) when one R session ran RRA with a
+  negative control gene and later without one: the old C++ code kept the
+  control list in global state between calls. A control gene with no cells
+  now falls back to a uniform null with a warning instead of reading invalid
+  memory.
+* `scmageck_rra()`: `RRAPATH` and `KEEPTMP` are deprecated and ignored, with a
+  warning when set.
+* Removed unused C++ code (file parsing, command-line handling, the
+  probability-weighted score, a second permutation scheme, the separate
+  random-number library and `rcpp_hello_world()`): about 2,700 lines of C++
+  down to under 600.
+* `scmageck_rra()` with several genes in `GENE` (for example
+  `"MKI67,TP53"`) returned after the first gene; it now tests every gene and
+  returns one table, with the gene tested in a new first column,
+  `target_gene`. With `SIGNATURE` it returned the working directory (the
+  value of `setwd()`); it now returns the results, with the gene set in a
+  first column `gene_set`, and no longer changes the working directory. A
+  missing pathway gene now gives an error instead of calling `quit()`; a
+  missing gene in `GENE` gives a warning.
+* `scmageck_rra()` and `scmageck_lr()` no longer write files by default:
+  `SAVEPATH` now defaults to `NULL` (was `"./"`). `scmageck_lr()` with
+  `SIGNATURE` wrote its result even with `SAVEPATH = NULL`.
+* `scmageck_lr()` failed on Seurat v5 objects created with Seurat 5 or later
+  ("GetAssayData doesn't work for multiple layers in v5 assay").
+* `ASSIGNMETHOD` in `scmageck_rra()` is checked with `match.arg()`.
+* `pre_processRDS()` returned nothing (or `NULL`); it now returns the
+  updated Seurat object, as documented. The documentation now gives the
+  correct assay names, `sgRNA` and `sgRNA_guides`.
+* `selectPlot()` compared the number of cells passing the cutoff
+  (`goodsgrna`) with `CUTOFF` instead of `QUALITY` for the first RRA table.
+* `featurePlot(TYPE = "Den")` returned `NULL`, and failed with current Seurat,
+  which names the UMAP columns `umap_1`/`umap_2`; it now returns the plot.
+* `featurePlot()` and `selectPlot()` had default `TYPE` values that were
+  undefined variables (`plot.type`, `select.type`); `TYPE` now defaults to
+  the first allowed value and is checked with `match.arg()`.
+* Messages from `scmageck_eff_estimate()` and target-gene selection used
+  `warnings()`, which prints the last warnings instead of raising one; they
+  are now warnings.
+* `scmageck_best_lambda()` failed with "No cells found" on the package's
+  example data, as did `assign_cell_identity()` silently (every cell got
+  `NA`): barcode files from 10x Genomics name cells with a trailing `-1` that
+  the Seurat object may not use. All functions now share one cell-name
+  matching step that removes the suffix when no names match.
+* `scmageck_best_lambda()` drew its pseudogene cells from all cells instead
+  of the non-targeting control cells, as described; it now samples control
+  cells only, uses `message()` instead of `print()`, and stops with a clear
+  error if the object has no `gene` metadata.
+* `ASSIGNMETHOD` in `assign_cell_identity()` is checked with `match.arg()`.
+* `guidematrix_to_triplet()` returned a table without the `gene` column that
+  every other function requires; a new argument `guide_to_gene` gives the
+  target gene of each guide (by default each guide is its own target). It
+  also referred to the input path instead of the loaded object when checking
+  cell names, and used the deprecated `dgTMatrix` class.
+* `scmageck_lr()` assigned guides to cells by row position in the guide
+  matrix, which shifted the assignments when the guide table contained cells
+  missing from the expression layer; it now matches cells by name.
+* `selectPlot()` gains `TARGET` to choose one gene or gene set from the
+  stacked results that `scmageck_rra()` now returns for several targets.
+* Removed eight unused internal functions (`plot_gi_genes`,
+  `plot_single_genes`, `sel_lr`, `sel_rra`, `violin_plot`, `dis_grna`,
+  `prepare_matrix_for_pair_reg`, `prepare_matrix_for_pair_reg_indmat`).
+* Added unit tests (testthat) for RRA, including a pure-R reference for the
+  RRA scores, and for `scmageck_rra()`, `scmageck_lr()`,
+  `pre_processRDS()`, `featurePlot()` and `selectPlot()` on a simulated
+  Seurat v5 object.
+
 # scMAGeCK 0.99.2
 
 Bioconductor review, round 2 (packaging, namespace and documentation; no
