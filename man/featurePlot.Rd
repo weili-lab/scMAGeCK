@@ -79,20 +79,16 @@ Fill colour.
     ### RDS can be a Seurat object or local RDS file path that contains the scRNA-seq dataset
     RDS <- system.file("extdata","singles_dox_mki67_v3.RDS",package = "scMAGeCK")
 
-    \donttest{
-      library(Seurat)
+    ### featurePlot needs the guide assays added by pre_processRDS
+    Demo <- pre_processRDS(BARCODE = BARCODE, RDS = RDS)
 
-      ### For using the featurePlot function, it needs to do the preprocessRDS first
-      Demo <- pre_processRDS(BARCODE = BARCODE, RDS = RDS)
+    ### the number of guides per cell
+    featurePlot(BARCODE = BARCODE, RDS = Demo, TYPE = "Dis")
 
-      ### For the sgRNA distribution
-      featurePlot(BARCODE = BARCODE, RDS = Demo, TYPE = "Dis")
+    ### where the cells of one perturbation lie in the UMAP embedding (the
+    ### example object has one; otherwise run Seurat::RunUMAP() first)
+    featurePlot(RDS = Demo, sgRNA = "TP53", TYPE = "Den")
 
-      ### For the density of sgRNA, clustering needed to be done first.
-      Demo <- RunUMAP(Demo, dims = 1:10)
-      featurePlot(RDS = Demo, sgRNA = NULL, TYPE = "Den")
-
-      ### For the Vlnplot to display the gene regulation, take MKI67 for examples
-      featurePlot(RDS = Demo, GENE = "MKI67", sgRNA = "TP53", TYPE = "Vln")
-    }
+    ### the expression of MKI67 in TP53-perturbed and other cells
+    featurePlot(RDS = Demo, GENE = "MKI67", sgRNA = "TP53", TYPE = "Vln")
 }

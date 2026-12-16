@@ -68,9 +68,9 @@ the gene or gene set to plot (a value of the \code{target_gene} or
     selectPlot(RRA_re1 = rra_result, CUTOFF = 0.05, QUALITY = 10, ADJ = "fdr", TYPE = "rra")
 
     ### selection plot from the LR test, taking MKI67 as an example
-    \donttest{
-    lr_result <- scmageck_lr(BARCODE=BARCODE, RDS=RDS, LABEL='dox_scmageck_lr', SIGNATURE = NULL,
-            NEGCTRL = 'NonTargetingControlGuideForHuman', PERMUTATION = 1000, SAVEPATH=NULL, LAMBDA=0.01)
-    selectPlot(GENE = "MKI67", lr_result = lr_result, CUTOFF = 0.05, ADJ = "fdr", TYPE = "lr")
-    }
+    set.seed(1)
+    lr_result <- scmageck_lr(BARCODE = BARCODE, RDS = RDS,
+        NEGCTRL = "NonTargetingControlGuideForHuman", PERMUTATION = 100)
+    selectPlot(GENE = "MKI67", lr_result = lr_result, CUTOFF = 0.05,
+        ADJ = "fdr", TYPE = "lr")
 }

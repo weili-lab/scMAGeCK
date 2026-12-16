@@ -18,7 +18,9 @@ The DESCRIPTION file:
     single-cell RNA sequencing data (CROP-seq).scMAGeCK is based on our 
     previous MAGeCK and MAGeCK-VISPR models for pooled CRISPR screens. 
     
-    The scMAGeCK manuscript can be found at bioRxiv(https://www.biorxiv.org/content/10.1101/658146v1/).
+    The scMAGeCK paper: Yang L, Zhu Y, Yu H, et al. scMAGeCK links
+    genotypes with multiple phenotypes in single-cell CRISPR screens.
+    Genome Biology 21, 19 (2020). \doi{10.1186/s13059-020-1928-4}.
 }
 \author{
 \packageAuthor{scMAGeCK}

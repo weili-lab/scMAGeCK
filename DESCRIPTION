@@ -1,8 +1,8 @@
 Package: scMAGeCK
 Type: Package
 Title: Identify genes associated with multiple expression phenotypes in single-cell CRISPR screening data
-Version: 0.99.4
-Date: 2026-12-15
+Version: 0.99.5
+Date: 2026-12-16
 Authors@R: c(
     person("Wei", "Li", email = "li.david.wei@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0002-2163-7903")),

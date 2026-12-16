@@ -263,3 +263,9 @@ test_that("without raw counts, GENE_FRAC drops genes that are never above 0", {
     expect_identical(l_none$score, l_counts$score)
     expect_identical(l_none$pvalue, l_counts$pvalue)
 })
+
+test_that("current Seurat objects are not updated again", {
+    d <- simulate_seurat()
+    expect_silent(obj <- scMAGeCK:::.sc_load(d$obj))
+    expect_identical(obj, d$obj)
+})

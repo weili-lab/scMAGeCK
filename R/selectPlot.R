@@ -29,8 +29,12 @@ selectPlot <- function(GENE = NULL, lr_result = NULL, CUTOFF = 0.05, ADJ = "fdr"
   if (TYPE == "lr") {
     target_gene_list = strsplit(GENE, ",")[[1]]
     target_gene_list = trimws(target_gene_list)
-    lr_sc <- as.data.frame(lr_result[1])
-    lr_p <- as.data.frame(lr_result[2])
+    # score and p value tables of scmageck_lr(); the NegCtrl row is the
+    # intercept (baseline expression), not a perturbation
+    lr_sc <- as.data.frame(lr_result[[1]])
+    lr_p <- as.data.frame(lr_result[[2]])
+    lr_sc <- lr_sc[rownames(lr_sc) != "NegCtrl", , drop = FALSE]
+    lr_p <- lr_p[rownames(lr_p) != "NegCtrl", , drop = FALSE]
     tem_genelist <- target_gene_list
     for (t in target_gene_list) {
       if(!(t %in% colnames(lr_sc))){
@@ -38,7 +42,7 @@ selectPlot <- function(GENE = NULL, lr_result = NULL, CUTOFF = 0.05, ADJ = "fdr"
         tem_genelist <- tem_genelist[tem_genelist != t]
       }
     }
-    if (length(tem_genelist >= 1)) {
+    if (length(tem_genelist) >= 1) {
       sel_sc <- lr_sc[tem_genelist]
       sel_sc <- stats::setNames(sel_sc, paste0(colnames(sel_sc), "_sc"))
       sel_p <- lr_p[tem_genelist]
@@ -53,7 +57,8 @@ selectPlot <- function(GENE = NULL, lr_result = NULL, CUTOFF = 0.05, ADJ = "fdr"
         temresult$sgRNA <- rownames(temresult)
         temresult <- temresult[order(temresult[[1]], decreasing = FALSE), ]
         temresult$sgRNA <- factor(temresult$sgRNA, levels = temresult$sgRNA)
-        ggplot(temresult, aes(`sgRNA`, y=temresult[[1]], label=temresult[[1]])) + 
+        temresult$LR_score <- temresult[[1]]
+        ggplot(temresult, aes(x = sgRNA, y = LR_score)) + 
           geom_bar(stat='identity', aes(fill=FDR), width=.5) + coord_flip() + 
           ggtitle(paste(tem_genelist,"slection plot")) + ylab("LR_score") + theme_bw() 
       } else {
@@ -84,8 +89,9 @@ selectPlot <- function(GENE = NULL, lr_result = NULL, CUTOFF = 0.05, ADJ = "fdr"
             re <- rbind(re, p.1)
           }
           fal_result <- merge(fal_result, re, by = c(1, 2), all = FALSE)
-          fal_result[fal_result == 0] <- "0.001"
+          # a permutation p value of 0 is shown as 0.001
           fal_result$padj <- as.numeric(fal_result$padj)
+          fal_result$padj[fal_result$padj == 0] <- 0.001
           ggplot(fal_result, aes(x=sgRNA, y=-log10(padj), width = 0.3, fill=genes)) +
             geom_bar(position="dodge", stat = "identity") + theme_bw()
         }

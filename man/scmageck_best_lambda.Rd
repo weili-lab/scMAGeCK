@@ -72,12 +72,11 @@ must have a \code{gene} metadata column, as added by
     BARCODE <- system.file("extdata", "barcode_rec.txt", package = "scMAGeCK")
     lambda_seq <- 10^seq(-2, 2, length = 5)
 
-    # the cross-validation over lambda is time consuming
-    \donttest{
-      obj <- assign_cell_identity(BARCODE, readRDS(RDS))
-      bc_frame <- read.table(BARCODE, header = TRUE, as.is = TRUE)
-      lambda_df <- scmageck_best_lambda(obj, bc_frame,
-                        non_target_ctrl = "NonTargetingControlGuideForHuman",
-                        lambda_seq = lambda_seq, pseudogene_num = 100)
-    }
+    obj <- assign_cell_identity(BARCODE, RDS)
+    bc_frame <- read.table(BARCODE, header = TRUE, as.is = TRUE)
+    set.seed(1)
+    lambda_df <- scmageck_best_lambda(obj, bc_frame,
+        non_target_ctrl = "NonTargetingControlGuideForHuman",
+        lambda_seq = lambda_seq, pseudogene_num = 100)
+    lambda_df
 }

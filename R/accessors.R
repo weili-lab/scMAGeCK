@@ -20,8 +20,15 @@
         x <- readRDS(x)
     }
     if (.is_seurat(x)) {
-        # ensure the object is compatible with the installed Seurat version
-        return(UpdateSeuratObject(x))
+        # update objects saved with an older SeuratObject, so that they work
+        # with the installed Seurat; objects that are current are left as
+        # they are (UpdateSeuratObject() is slow and verbose)
+        v <- tryCatch(methods::slot(x, "version"), error = function(e) NULL)
+        if (is.null(v) ||
+            package_version(v) < utils::packageVersion("SeuratObject")) {
+            x <- UpdateSeuratObject(x)
+        }
+        return(x)
     }
     if (.is_sce(x)) {
         return(x)

@@ -1,13 +1,22 @@
 read_gmt_file <- function(gmt_path) {
-   x <- scan(gmt_path, what = "", sep = "\n")
-    x <- strsplit(x, "\t") # split string by white space
-    max.col <- max(sapply(x, length))
-    cn <- paste("V", seq_len(max.col), sep = "")
-    gmt <- read.table(gmt_path, fill = TRUE, col.names = cn)
-    # gmt <- read.delim(gmt_path, header = FALSE)
-    gmt <- t(as.matrix(gmt))
+    # one gene set per line: name, description, then the member genes,
+    # tab-separated
+    lines <- readLines(gmt_path, warn = FALSE)
+    lines <- lines[nzchar(trimws(lines))]
+    if (length(lines) == 0) {
+        stop("No gene sets found in ", gmt_path, call. = FALSE)
+    }
+    fields <- strsplit(lines, "\t", fixed = TRUE)
+    fields <- lapply(fields, trimws)
+    n_max <- max(lengths(fields), 3L)
+    # a character matrix: one column per gene set, one row per member
+    # position (V3, V4, ...), padded with ""
+    gmt <- vapply(fields, function(f) c(f, rep("", n_max - length(f))),
+        character(n_max))
+    gmt <- matrix(gmt, nrow = n_max)
+    rownames(gmt) <- paste0("V", seq_len(n_max))
     colnames(gmt) <- gmt[1, ]
-    gmt <- gmt[-1:-2, ]
-    message(paste("Total signature records:", ncol(gmt)))
-    return (gmt)
+    gmt <- gmt[-c(1, 2), , drop = FALSE]
+    message("Total signature records: ", ncol(gmt))
+    gmt
 }

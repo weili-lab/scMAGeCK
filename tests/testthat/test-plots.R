@@ -32,3 +32,22 @@ test_that("selectPlot uses QUALITY for the number of cells", {
     expect_identical(lab(10), "other")
     expect_identical(lab(3), "<=0.05")
 })
+
+test_that("selectPlot plots LR results", {
+    d <- simulate_seurat()
+    set.seed(1)
+    lr <- suppressMessages(scmageck_lr(d$barcode, d$obj, "NTC",
+        PERMUTATION = 20, GENE_FRAC = 0.1))
+    p <- selectPlot(GENE = "F1", lr_result = lr, TYPE = "lr")
+    expect_s3_class(p, "ggplot")
+    # one bar per perturbed gene; the NegCtrl intercept is not a perturbation
+    expect_setequal(as.character(p$data$sgRNA),
+        setdiff(rownames(lr$score), "NegCtrl"))
+    # G1 lowers F1
+    expect_identical(as.character(p$data$sgRNA[1]), "G1")
+    p2 <- selectPlot(GENE = "F1,F2", lr_result = lr, TYPE = "lr", CUTOFF = 1)
+    expect_s3_class(p2, "ggplot")
+    expect_false("NegCtrl" %in% p2$data$sgRNA)
+    expect_message(selectPlot(GENE = "NOPE", lr_result = lr, TYPE = "lr"),
+        "couldn't be found")
+})

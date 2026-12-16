@@ -146,21 +146,19 @@ cluster distances from the UMAP embedding (\code{reducedDim(x, "UMAP")} for a
 SingleCellExperiment).
 }
 \examples{
-    # set the BARCODE and RDS file path
-    # if you have a guide matrix, use guidematrix_to_triplet() to convert it to a BARCODE file
-    BARCODE = system.file("extdata","barcode_rec.txt",package = "scMAGeCK")
-    bc_frame = read.table(BARCODE, header = TRUE, as.is = TRUE)
-    # cell identity may need to be fixed to match the expression matrix
-    bc_frame$cell = sub('-1','',bc_frame$cell)
-    RDS = system.file("extdata","singles_dox_mki67_v3.RDS",package = "scMAGeCK")
+    # the barcode table and the Seurat object of the example data; a guide
+    # matrix can be converted into a barcode table with
+    # guidematrix_to_triplet(). Cell names that differ only by a 10x "-1"
+    # suffix are matched automatically.
+    BARCODE <- system.file("extdata", "barcode_rec.txt", package = "scMAGeCK")
+    bc_frame <- read.table(BARCODE, header = TRUE, as.is = TRUE)
+    RDS <- system.file("extdata", "singles_dox_mki67_v3.RDS",
+        package = "scMAGeCK")
 
-    # the full estimation (DE search + quadratic optimization) is time consuming
-    \donttest{
-      rds_object = readRDS(RDS)
-      eff_object <- scmageck_eff_estimate(rds_object, bc_frame, perturb_gene = 'TP53',
-                          non_target_ctrl = 'NonTargetingControlGuideForHuman',
-                          assay_for_cor = 'RNA')
-      eff_estimat = eff_object$eff_matrix
-      rds_subset = eff_object$rds
-    }
+    set.seed(1)
+    eff_object <- scmageck_eff_estimate(RDS, bc_frame, perturb_gene = "TP53",
+        non_target_ctrl = "NonTargetingControlGuideForHuman")
+    # the target genes found, and the scores of the TP53-perturbed cells
+    eff_object$target_gene_search_result$TP53$target_gene_list
+    summary(eff_object$rds$TP53_eff[eff_object$rds$gene == "TP53"])
 }
