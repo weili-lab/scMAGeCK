@@ -16,7 +16,7 @@
 # Read an object given as the path of an .rds file, and check its class.
 .sc_load <- function(x, arg = "RDS") {
     if (is.character(x)) {
-        message(paste("Reading RDS file:", x))
+        message("Reading RDS file: ", x)
         x <- readRDS(x)
     }
     if (.is_seurat(x)) {
@@ -34,7 +34,9 @@
         return(x)
     }
     stop(arg, " must be a Seurat or SingleCellExperiment object, or the path ",
-        "of an .rds file that holds one.", call. = FALSE)
+        "of an .rds file that holds one.",
+        call. = FALSE
+    )
 }
 
 .sc_require_seurat <- function(x, fun) {
@@ -55,7 +57,9 @@
     }
     if (!assay %in% available) {
         stop("Assay '", assay, "' not found. Available assays: ",
-            paste(available, collapse = ", "), ".", call. = FALSE)
+            paste(available, collapse = ", "), ".",
+            call. = FALSE
+        )
     }
     invisible(TRUE)
 }
@@ -75,7 +79,8 @@
     if (!is.matrix(m) && !methods::is(m, "Matrix")) {
         # e.g. a DelayedMatrix: realize it, keeping it sparse
         m <- tryCatch(methods::as(m, "dgCMatrix"),
-            error = function(e) as.matrix(m))
+            error = function(e) as.matrix(m)
+        )
     }
     m
 }
@@ -109,8 +114,10 @@
     }
     if (is.matrix(values) || is.data.frame(values)) {
         for (i in seq_along(name)) {
-            x <- .sc_add_meta(x, stats::setNames(values[, i],
-                rownames(values)), name[i])
+            x <- .sc_add_meta(x, stats::setNames(
+                values[, i],
+                rownames(values)
+            ), name[i])
         }
         return(x)
     }
@@ -159,7 +166,9 @@
         hit <- available[tolower(available) == tolower(reduction)]
         if (length(hit) == 0) {
             stop("Cannot find reduction '", reduction, "' in reducedDims(); ",
-                "it is needed for the background correction.", call. = FALSE)
+                "it is needed for the background correction.",
+                call. = FALSE
+            )
         }
         emb <- SingleCellExperiment::reducedDim(x, hit[1])
         rownames(emb) <- colnames(x)
@@ -168,7 +177,9 @@
     red <- Reductions(x, slot = reduction)
     if (is.null(red)) {
         stop("Cannot find reduction '", reduction, "' in the Seurat object; ",
-            "it is needed for the background correction.", call. = FALSE)
+            "it is needed for the background correction.",
+            call. = FALSE
+        )
     }
     red@cell.embeddings
 }
@@ -186,31 +197,43 @@
         target <- SummarizedExperiment::rowData(ae)$gene
         if (is.null(target)) {
             stop("altExp(x, \"sgRNA\") needs a rowData column 'gene' with ",
-                "the target gene of each guide.", call. = FALSE)
+                "the target gene of each guide.",
+                call. = FALSE
+            )
         }
         if (!"counts" %in% SummarizedExperiment::assayNames(ae)) {
             stop("altExp(x, \"sgRNA\") needs an assay named 'counts' with ",
-                "the guide counts of each cell.", call. = FALSE)
+                "the guide counts of each cell.",
+                call. = FALSE
+            )
         }
         counts <- SummarizedExperiment::assay(ae, "counts",
-            withDimnames = TRUE)
+            withDimnames = TRUE
+        )
         return(guidematrix_to_triplet(counts, x,
-            guide_to_gene = stats::setNames(as.character(target),
-                rownames(ae))))
+            guide_to_gene = stats::setNames(
+                as.character(target),
+                rownames(ae)
+            )
+        ))
     }
     meta <- .sc_meta(x)
     if (!all(c("gene", "sgrna") %in% colnames(meta))) {
         stop("BARCODE is NULL, but the object has no guide assignments: ",
             "provide BARCODE, run assign_cell_identity() first",
             if (.is_sce(x)) ", or store guide counts in altExp(x, \"sgRNA\")",
-            ".", call. = FALSE)
+            ".",
+            call. = FALSE
+        )
     }
     gene <- as.character(meta$gene)
     sgrna <- as.character(meta$sgrna)
     keep <- !is.na(gene) & !is.na(sgrna) & gene != "doublet"
     umi <- if ("umi_count" %in% colnames(meta)) meta$umi_count[keep] else 1
-    data.frame(cell = rownames(meta)[keep], barcode = sgrna[keep],
-        gene = gene[keep], read_count = umi, umi_count = umi)
+    data.frame(
+        cell = rownames(meta)[keep], barcode = sgrna[keep],
+        gene = gene[keep], read_count = umi, umi_count = umi
+    )
 }
 
 # Read the BARCODE argument of the entry points: a table, the path of one,
@@ -218,8 +241,7 @@
 .read_barcode <- function(BARCODE, obj) {
     if (is.null(BARCODE)) {
         bc <- .sc_barcode_table(obj)
-        message(paste("Using the guide assignments stored in the object:",
-            nrow(bc), "records."))
+        message("Using the guide assignments stored in the object: ", nrow(bc), " records.")
     } else if (is.character(BARCODE)) {
         bc <- read.table(BARCODE, header = TRUE, as.is = TRUE)
     } else {

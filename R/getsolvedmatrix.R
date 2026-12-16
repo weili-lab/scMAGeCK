@@ -6,9 +6,9 @@
 # genes)
 getsolvedmatrix <- function(Xm, Ym, lambda = 0.01) {
     # Amat=solve(Xmat,Ymat) # solve AX=B, or Xmat * A =Ymat
-    TMmat_g = (t(Xm) %*% Xm) + lambda * diag(ncol(Xm))
-    
-    Amat_g = solve(TMmat_g) %*% t(Xm) %*% Ym
+    TMmat_g <- (t(Xm) %*% Xm) + lambda * diag(ncol(Xm))
+
+    Amat_g <- solve(TMmat_g) %*% t(Xm) %*% Ym
     return(Amat_g)
 }
 TRUE

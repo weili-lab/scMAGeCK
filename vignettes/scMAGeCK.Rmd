@@ -4,13 +4,13 @@ author: "Wei Li, Xiaolong Cheng, Lin Yang"
 date: "`r format(Sys.Date(), '%B %d, %Y')`"
 package: scMAGeCK
 output:
-  BiocStyle::html_document:
-    toc: true
-    toc_float: true
+    BiocStyle::html_document:
+        toc: true
+        toc_float: true
 vignette: >
-  %\VignetteIndexEntry{Analysing single-cell CRISPR screens with scMAGeCK}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+    %\VignetteIndexEntry{Analysing single-cell CRISPR screens with scMAGeCK}
+    %\VignetteEngine{knitr::rmarkdown}
+    %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include=FALSE}
@@ -34,22 +34,22 @@ for pooled CRISPR screens to single-cell readouts
 and has three modules:
 
 * **scMAGeCK-RRA** (`scmageck_rra()`) tests whether perturbing a gene changes
-  the expression of *one* marker gene or gene signature. Cells are ranked by
-  the marker, and robust rank aggregation (RRA), the test used by MAGeCK for
-  pooled screens, asks whether the cells carrying guides of a gene are
-  enriched at the top or the bottom of that ranking. The test is
-  non-parametric and makes no assumption on the distribution of the marker.
+    the expression of *one* marker gene or gene signature. Cells are ranked by
+    the marker, and robust rank aggregation (RRA), the test used by MAGeCK for
+    pooled screens, asks whether the cells carrying guides of a gene are
+    enriched at the top or the bottom of that ranking. The test is
+    non-parametric and makes no assumption on the distribution of the marker.
 * **scMAGeCK-LR** (`scmageck_lr()`) estimates the effect of *every*
-  perturbation on *every* expressed gene at once, with a ridge regression of
-  the expression matrix on the guide assignments. Because all perturbations
-  are in one model, cells with several guides (high multiplicity of
-  infection, MOI) are used as they are. P values come from permuting cell
-  labels.
+    perturbation on *every* expressed gene at once, with a ridge regression of
+    the expression matrix on the guide assignments. Because all perturbations
+    are in one model, cells with several guides (high multiplicity of
+    infection, MOI) are used as they are. P values come from permuting cell
+    labels.
 * **Perturbation-response score** (`scmageck_eff_estimate()`) gives every
-  cell a continuous score between 0 and 1 that measures how strongly it
-  shows the expression changes of its perturbation, for example to separate
-  cells in which a knockout worked from cells that escaped it.
-  `scmageck_best_lambda()` helps choose its regularization parameter.
+    cell a continuous score between 0 and 1 that measures how strongly it
+    shows the expression changes of its perturbation, for example to separate
+    cells in which a knockout worked from cells that escaped it.
+    `scmageck_best_lambda()` helps choose its regularization parameter.
 
 ## How scMAGeCK relates to other tools
 
@@ -57,19 +57,19 @@ Several Bioconductor and CRAN packages analyse single-cell CRISPR screens;
 they answer related but different questions, and can be used together:
 
 * **Mixscape** (in Seurat; Papalexi et al., *Nature Genetics* 2021) first
-  removes technical and biological variation shared with nearby control
-  cells, then classifies each targeted cell as perturbed or not perturbed
-  ("escaping") with a mixture model, and visualizes the perturbations.
-  scMAGeCK's perturbation-response score addresses the same heterogeneity
-  with a continuous score rather than a binary call.
+    removes technical and biological variation shared with nearby control
+    cells, then classifies each targeted cell as perturbed or not perturbed
+    ("escaping") with a mixture model, and visualizes the perturbations.
+    scMAGeCK's perturbation-response score addresses the same heterogeneity
+    with a continuous score rather than a binary call.
 * **sceptre** (Barry et al., *Genome Biology* 2021 and 2024) tests
-  perturbation-gene pairs with a negative binomial model combined with
-  resampling of the guide assignments, with an emphasis on well-calibrated
-  p values at both low and high MOI.
+    perturbation-gene pairs with a negative binomial model combined with
+    resampling of the guide assignments, with an emphasis on well-calibrated
+    p values at both low and high MOI.
 * **scMAGeCK** offers a rank-based test of a chosen marker or signature
-  (RRA), a joint model of all perturbations and genes that handles cells
-  with several guides (LR), and a per-cell perturbation-response score.
-  It works on Seurat and `SingleCellExperiment` objects.
+    (RRA), a joint model of all perturbations and genes that handles cells
+    with several guides (LR), and a per-cell perturbation-response score.
+    It works on Seurat and `SingleCellExperiment` objects.
 
 # Installation
 
@@ -139,13 +139,13 @@ The expression data are a Seurat object or a `SingleCellExperiment`, or the
 path of an `.rds` file that holds one:
 
 * A **Seurat object** has to be normalized (`NormalizeData()`) and, for the
-  default `SLOT = "scale.data"` of RRA and LR, scaled (`ScaleData()`). The
-  `assay` argument selects the Seurat assay (default: the default assay) and
-  `SLOT` the layer.
+    default `SLOT = "scale.data"` of RRA and LR, scaled (`ScaleData()`). The
+    `assay` argument selects the Seurat assay (default: the default assay) and
+    `SLOT` the layer.
 * For a **`SingleCellExperiment`**, `assay` names the assay with the
-  log-normalized values (default `"logcounts"`), and raw counts are read from
-  the `"counts"` assay when there is one. See
-  [SingleCellExperiment input](#singlecellexperiment-input) below.
+    log-normalized values (default `"logcounts"`), and raw counts are read from
+    the `"counts"` assay when there is one. See
+    [SingleCellExperiment input](#singlecellexperiment-input) below.
 
 The example is a Seurat object with the expression of 28 genes, already
 normalized and scaled:

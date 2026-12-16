@@ -24,6 +24,9 @@ Bioconductor review, round 2: vignette, examples and wrap-up.
   saved with an older SeuratObject version, which avoids repeated, verbose
   updates.
 * The package help page cites the scMAGeCK paper (Genome Biology 2020).
+* BiocCheck style notes: R code restyled with 4-space indents and `<-`
+  assignment; no `paste()` in conditions, no `1:n`, no tabs. Remaining
+  notes: 13 functions longer than 50 lines and long lines.
 
 # scMAGeCK 0.99.4
 

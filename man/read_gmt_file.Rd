@@ -12,14 +12,14 @@ tab-separated), and return it as a data frame.
 read_gmt_file(gmt_path)
 }
 \arguments{
-  \item{gmt_path}{
+    \item{gmt_path}{
 Path to a gene set file in GMT format.
 }
 }
 \value{
-  A data frame with one row per gene set; the first column is the gene set
-  name and the remaining columns are its member genes (padded with empty
-  strings for sets with fewer genes).
+    A data frame with one row per gene set; the first column is the gene set
+    name and the remaining columns are its member genes (padded with empty
+    strings for sets with fewer genes).
 }
 \examples{
     gmt <- system.file("extdata", "test_symbols.gmt.txt", package = "scMAGeCK")
