@@ -14,7 +14,8 @@ scmageck_best_lambda(
   lambda_seq = 10^seq(-3, 3, length = 10),
   pseudogene_label = "PSEUDO_GENE",
   pseudogene_num = 250,
-  assay = NULL
+  assay = NULL,
+  log_base = 2
 )
 }
 \arguments{
@@ -46,6 +47,12 @@ scmageck_best_lambda(
   Passed to \code{\link{scmageck_eff_estimate}}: the assay with
   log-normalized values (default: the default Seurat assay, or
   \code{"logcounts"} for a SingleCellExperiment).
+  }
+  \item{log_base}{
+  Passed to \code{\link{scmageck_eff_estimate}}. SingleCellExperiment only:
+  the base of the log-transformed values in \code{assay}; 2 (the default) for
+  \code{scuttle::logNormCounts()}, \code{exp(1)} for values log-normalized by
+  Seurat, e.g. after \code{Seurat::as.SingleCellExperiment()}.
   }
 }
 \value{

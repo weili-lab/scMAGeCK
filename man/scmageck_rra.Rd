@@ -17,8 +17,8 @@ SLOT = "scale.data", assay = NULL)
 A txt file to include cell identity information, generated from the cell 
 identity collection step; or a corresponding data.frame. \code{NULL} (the
 default) uses the guide assignments stored in the object: for a
-SingleCellExperiment, the guide counts in \code{altExp(RDS, "sgRNA")}, with
-the target gene of each guide in its \code{rowData} column \code{gene};
+SingleCellExperiment, the guide counts in assay \code{counts} of
+\code{altExp(RDS, "sgRNA")}, with the target gene of each guide in its \code{rowData} column \code{gene};
 otherwise the metadata (\code{colData}) columns \code{gene} and \code{sgrna}
 (and \code{umi_count}) written by \code{\link{assign_cell_identity}}, one
 guide per cell.

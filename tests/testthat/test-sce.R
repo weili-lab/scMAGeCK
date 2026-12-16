@@ -185,3 +185,81 @@ test_that("unsupported input and missing data give clear errors", {
     expect_error(quietly(pre_processRDS(d$barcode, sce)),
         "Seurat objects only")
 })
+
+test_that("SLOT does not override the assay of an SCE", {
+    d <- simulate_seurat()
+    sce <- seurat_to_sce(d$obj)
+    set.seed(1)
+    r_default <- quietly(scmageck_rra(d$barcode, sce, "F1", NEGCTRL = "NTC"))
+    set.seed(1)
+    r_slot <- quietly(scmageck_rra(d$barcode, sce, "F1", NEGCTRL = "NTC",
+        SLOT = "counts", assay = "logcounts"))
+    expect_identical(r_slot, r_default)
+    set.seed(1)
+    l_default <- quietly(scmageck_lr(d$barcode, sce, "NTC", PERMUTATION = 5,
+        GENE_FRAC = 0.1))
+    set.seed(1)
+    l_slot <- quietly(scmageck_lr(d$barcode, sce, "NTC", PERMUTATION = 5,
+        GENE_FRAC = 0.1, SLOT = "counts"))
+    expect_identical(l_slot$score, l_default$score)
+})
+
+test_that("guide counts are read from the 'counts' assay of the sgRNA altExp", {
+    d <- simulate_seurat()
+    sce <- add_guide_altexp(seurat_to_sce(d$obj), d$barcode)
+    set.seed(1)
+    r_counts <- quietly(scmageck_rra(RDS = sce, GENE = "F1", NEGCTRL = "NTC"))
+    # a transformed assay listed first must not be read as guide counts
+    ae <- SingleCellExperiment::altExp(sce, "sgRNA")
+    counts <- SummarizedExperiment::assay(ae, "counts")
+    SummarizedExperiment::assays(ae) <- list(
+        scaled = counts - mean(counts), counts = counts)
+    SingleCellExperiment::altExp(sce, "sgRNA") <- ae
+    set.seed(1)
+    r_two <- quietly(scmageck_rra(RDS = sce, GENE = "F1", NEGCTRL = "NTC"))
+    expect_identical(r_two, r_counts)
+    SummarizedExperiment::assays(ae) <- list(scaled = counts - mean(counts))
+    SingleCellExperiment::altExp(sce, "sgRNA") <- ae
+    expect_error(quietly(scmageck_rra(RDS = sce, GENE = "F1")),
+        "assay named 'counts'")
+})
+
+test_that("scmageck_best_lambda passes log_base on", {
+    d <- simulate_seurat()
+    obj <- quietly(assign_cell_identity(d$barcode, d$obj))
+    # natural-log values, as after Seurat::as.SingleCellExperiment()
+    sce <- quietly(assign_cell_identity(d$barcode,
+        seurat_to_sce(d$obj, log_base = exp(1))))
+    grDevices::pdf(NULL)
+    withr::defer(grDevices::dev.off())
+    set.seed(1)
+    f_seurat <- quietly(scmageck_best_lambda(obj, d$barcode, "NTC",
+        lambda_seq = c(0.01, 1)))
+    set.seed(1)
+    f_sce <- quietly(scmageck_best_lambda(sce, d$barcode, "NTC",
+        lambda_seq = c(0.01, 1), log_base = exp(1)))
+    expect_equal(f_sce, f_seurat)
+})
+
+test_that("without raw counts, GENE_FRAC drops genes that are never above 0", {
+    d <- simulate_seurat()
+    sce <- seurat_to_sce(d$obj)
+    lc <- SummarizedExperiment::assay(sce, "logcounts")
+    zero <- Matrix::Matrix(0, nrow = 1, ncol = ncol(lc), sparse = TRUE,
+        dimnames = list("ZERO", colnames(lc)))
+    with_counts <- SingleCellExperiment::SingleCellExperiment(assays = list(
+        counts = rbind(SummarizedExperiment::assay(sce, "counts"), zero),
+        logcounts = rbind(lc, zero)))
+    no_counts <- SingleCellExperiment::SingleCellExperiment(
+        assays = list(logcounts = rbind(lc, zero)))
+    set.seed(1)
+    l_counts <- quietly(scmageck_lr(d$barcode, with_counts, "NTC",
+        PERMUTATION = 5, GENE_FRAC = 0.1))
+    set.seed(1)
+    l_none <- quietly(scmageck_lr(d$barcode, no_counts, "NTC",
+        PERMUTATION = 5, GENE_FRAC = 0.1))
+    expect_false("ZERO" %in% colnames(l_none$score))
+    # log1p(x) > 0 exactly when x > 0: the same genes as the raw-count filter
+    expect_identical(l_none$score, l_counts$score)
+    expect_identical(l_none$pvalue, l_counts$pvalue)
+})

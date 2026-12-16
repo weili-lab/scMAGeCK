@@ -5,7 +5,8 @@ scmageck_best_lambda <- function(
     lambda_seq = 10^seq(-3, 3, length = 10),
     pseudogene_label = "PSEUDO_GENE",
     pseudogene_num = 250,
-    assay = NULL
+    assay = NULL,
+    log_base = 2
 ) {
   # read the Seurat or SingleCellExperiment object
   rds_object = .sc_load(rds_object, arg = "rds_object")
@@ -41,7 +42,7 @@ scmageck_best_lambda <- function(
   fp = vapply(lambda_seq, function(lambda) {
     message("lambda = ", lambda)
     eff_object = scmageck_eff_estimate(rds_object, bc_frame, perturb_gene,
-      non_target_ctrl, assay = assay, lambda = lambda)
+      non_target_ctrl, assay = assay, log_base = log_base, lambda = lambda)
     meta = .sc_meta(eff_object$rds)
     eff = meta[which(meta$gene == perturb_gene), paste0(perturb_gene, "_eff")]
     # fraction of pseudogene cells classified as knocked out

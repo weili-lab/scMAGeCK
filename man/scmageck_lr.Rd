@@ -17,8 +17,8 @@ assay = NULL)
 A txt file to include cell identity information, generated from the cell 
 identity collection step; or a corresponding data.frame. \code{NULL} (the
 default) uses the guide assignments stored in the object: for a
-SingleCellExperiment, the guide counts in \code{altExp(RDS, "sgRNA")}, with
-the target gene of each guide in its \code{rowData} column \code{gene};
+SingleCellExperiment, the guide counts in assay \code{counts} of
+\code{altExp(RDS, "sgRNA")}, with the target gene of each guide in its \code{rowData} column \code{gene};
 otherwise the metadata (\code{colData}) columns \code{gene} and \code{sgrna}
 (and \code{umi_count}) written by \code{\link{assign_cell_identity}}, one
 guide per cell.
@@ -54,8 +54,9 @@ A parameter for the LR model for ridge regression. Default: 0.01.
   \item{GENE_FRAC}{
 A parameter for filtering low expressed genes. By default, only genes 
 that have expressions in at least that fractions of cells (in raw count table) are kept. 
-If raw count table is not found, will look into scaled expression, 
-and only keep genes whose expression is greater than zero in at least that fraction of cells.
+If raw count table is not found, the expression values used for the regression
+are checked instead: genes are kept when their value is above zero in at least
+that fraction of cells, or, for scaled (centered) values, at least zero.
 Default: 0.01.
 }
   \item{SIGNATURE}{

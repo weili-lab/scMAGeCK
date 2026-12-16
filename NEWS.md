@@ -10,9 +10,12 @@ Bioconductor review, round 2: SingleCellExperiment support.
   `featurePlot()` and `pre_processRDS()` remain Seurat-only and say so.
 * New argument `assay`: the Seurat assay (default: the default assay, read
   from layer `SLOT`), or the SingleCellExperiment assay (default
-  `"logcounts"`). `SLOT` applies to Seurat objects only.
+  `"logcounts"`). `SLOT` applies to Seurat objects only; for a
+  SingleCellExperiment it is ignored, so `SLOT = "counts"` cannot override
+  `assay`.
 * Guide assignments can be stored in the object: with `BARCODE = NULL` (now
-  the default) the functions use the guide counts in `altExp(sce, "sgRNA")`,
+  the default) the functions use the guide counts in assay `counts` of
+  `altExp(sce, "sgRNA")`,
   with each guide's target gene in its `rowData` column `gene`; otherwise
   the metadata / `colData` columns `gene` and `sgrna` written by
   `assign_cell_identity()`.
@@ -27,7 +30,13 @@ Bioconductor review, round 2: SingleCellExperiment support.
 * `scmageck_eff_estimate()` no longer switches a Seurat object to the RNA
   assay (it used to, with a warning): it uses the default assay, or `assay`.
   `assay_for_cor` is deprecated, with a warning, in favour of `assay`.
-  `scmageck_best_lambda()` gains `assay` and no longer forces RNA either.
+  `scmageck_best_lambda()` gains `assay` and `log_base`, passed on to
+  `scmageck_eff_estimate()`, and no longer forces RNA either.
+* `scmageck_lr()`: when the object has no raw counts (e.g. a
+  SingleCellExperiment with only `logcounts`), the `GENE_FRAC` filter on
+  nonnegative values now keeps genes above 0 in enough cells; it used to
+  keep every gene, including all-zero genes, which got p-values of 0.
+  Centered (scaled) values are filtered as before.
 * Removed the correlation-based target gene search in `select_target_gene()`,
   which had been switched off (`& FALSE`), with its helper
   `get_exp_cor_frame()`, and `getscaledata()`, replaced by the accessors.

@@ -11,7 +11,7 @@ single_gene_matrix_regression <- function(targetobj, ngctrlgene = c("NonTargetin
     # column, 'NegCtrl' if indmatrix is provided, the Xmat will be constructed from indmatrix
     outlier_threshold = 0.95
     # raw counts (NULL for a SingleCellExperiment without a counts assay)
-    rawf = .sc_expr(targetobj, assay = assay, layer = 'counts')
+    rawf = .sc_counts(targetobj, assay = assay)
     scalef = .sc_expr(targetobj, assay = assay, layer = slot) # may be scale data or data
 
     select_genes = rownames(scalef)
@@ -30,9 +30,18 @@ single_gene_matrix_regression <- function(targetobj, ngctrlgene = c("NonTargetin
         select_genes = rownames(rawf2)[which(rowSums(rawf2 != 0) >= ncol(rawf2) * high_gene_frac)]
         message(paste('Filter genes whose expression is greater than 0 in raw read count in less than',high_gene_frac,'single-cell populations.' ))
     } else {
-        message(paste('Cannot find raw read count in the object. Use scaled data instead, and filter genes whose expression is greater than 0 in less than',high_gene_frac,'single-cell populations.' ))
         scalef2 = as.matrix(scalef [select_genes,])
-        select_genes = rownames(scalef2)[which(rowSums(scalef2 >= 0) >= ncol(scalef2) * high_gene_frac)]
+        if (min(scalef2, na.rm = TRUE) >= 0) {
+            # nonnegative values (e.g. logcounts): a gene is expressed in a
+            # cell when its value is above 0, as for raw counts
+            message(paste('Cannot find raw read count in the object. Filter genes whose expression is greater than 0 in less than',high_gene_frac,'single-cell populations.' ))
+            expressed = scalef2 > 0
+        } else {
+            # centered (scaled) values
+            message(paste('Cannot find raw read count in the object. Use scaled data instead, and filter genes whose scaled expression is at least 0 in less than',high_gene_frac,'single-cell populations.' ))
+            expressed = scalef2 >= 0
+        }
+        select_genes = rownames(scalef2)[which(rowSums(expressed) >= ncol(scalef2) * high_gene_frac)]
     }
 
     if (length(select_genes) == 0) {

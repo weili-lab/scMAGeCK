@@ -55,18 +55,12 @@
 
 # Expression matrix (features x cells).
 # - Seurat: layer `layer` of assay `assay` (NULL: the default assay).
-# - SingleCellExperiment: assay `assay` (NULL: "logcounts"). `layer` is
-#   ignored, except that layer = "counts" reads the "counts" assay and gives
-#   NULL when there is none.
+# - SingleCellExperiment: assay `assay` (NULL: "logcounts"); `layer` is
+#   ignored, so a Seurat layer name such as SLOT = "counts" can never
+#   override the assay chosen for an SCE.
 .sc_expr <- function(x, assay = NULL, layer = "data") {
     if (!.is_sce(x)) {
         return(GetAssayData(object = x, assay = assay, layer = layer))
-    }
-    if (identical(layer, "counts")) {
-        if (!"counts" %in% SummarizedExperiment::assayNames(x)) {
-            return(NULL)
-        }
-        assay <- "counts"
     }
     assay <- assay %||% "logcounts"
     .sc_check_assay(x, assay)
@@ -77,6 +71,19 @@
             error = function(e) as.matrix(m))
     }
     m
+}
+
+# Raw counts (features x cells), used only to filter lowly expressed genes:
+# the "counts" layer of Seurat assay `assay`, or the "counts" assay of a
+# SingleCellExperiment (NULL when it has none).
+.sc_counts <- function(x, assay = NULL) {
+    if (!.is_sce(x)) {
+        return(GetAssayData(object = x, assay = assay, layer = "counts"))
+    }
+    if (!"counts" %in% SummarizedExperiment::assayNames(x)) {
+        return(NULL)
+    }
+    .sc_expr(x, assay = "counts")
 }
 
 # Per-cell metadata as a data frame with cell names as row names.
@@ -174,7 +181,12 @@
             stop("altExp(x, \"sgRNA\") needs a rowData column 'gene' with ",
                 "the target gene of each guide.", call. = FALSE)
         }
-        counts <- SummarizedExperiment::assay(ae, 1, withDimnames = TRUE)
+        if (!"counts" %in% SummarizedExperiment::assayNames(ae)) {
+            stop("altExp(x, \"sgRNA\") needs an assay named 'counts' with ",
+                "the guide counts of each cell.", call. = FALSE)
+        }
+        counts <- SummarizedExperiment::assay(ae, "counts",
+            withDimnames = TRUE)
         return(guidematrix_to_triplet(counts, x,
             guide_to_gene = stats::setNames(as.character(target),
                 rownames(ae))))
