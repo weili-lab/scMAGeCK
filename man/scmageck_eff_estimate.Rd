@@ -11,33 +11,37 @@ CRISPR screens (e.g., Perturb-seq, CROP-seq).
 \usage{
 scmageck_eff_estimate(
   rds_object, 
-  bc_frame, 
+  bc_frame = NULL, 
   perturb_gene, 
   non_target_ctrl, 
   perturb_target_gene = NULL, 
   scale_factor = 3, 
   target_gene_min = 10, 
   target_gene_max = 500,
-  assay_for_cor = 'RNA', 
+  assay_for_cor = NULL, 
   subset_rds = TRUE, 
   scale_score = TRUE,
   perturb_gene_exp_id_list = NULL,
   lambda = 0,
   background_correction=FALSE,
   use_perturb_exp=TRUE,
-  logfc.threshold=0.1
+  logfc.threshold=0.1,
+  assay = NULL,
+  log_base = 2
 )
  
 }
 \arguments{
   \item{rds_object}{
-  A Seurat object or local RDS file path that contains the scRNA-seq dataset; 
-  or a path to RDS file.
-  Note that the dataset has to be normalized and scaled. 
+  A Seurat or SingleCellExperiment object that contains the scRNA-seq
+  dataset, or the path of an .rds file that holds one. The expression values
+  have to be log-normalized (see \code{assay}).
   }
   \item{bc_frame}{
   A txt file to include cell identity information, generated from the cell 
-  identity collection step; or a corresponding data.frame.
+  identity collection step; or a corresponding data.frame. \code{NULL} (the
+  default) uses the guide assignments stored in the object; see
+  \code{BARCODE} in \code{\link{scmageck_rra}}.
   }
   \item{perturb_gene}{
   The list of perturbed genes. By default, all genes in the table are 
@@ -62,8 +66,7 @@ scmageck_eff_estimate(
   The maximum number of genes selected for target genes. 
   }
   \item{assay_for_cor}{
-  The assays used for estimating correlation. 
-  Default: RNA.
+  Deprecated, with a warning: use \code{assay}.
   }
   \item{subset_rds}{
   Whether to return an R object that only contains cells that express guides 
@@ -100,19 +103,47 @@ scmageck_eff_estimate(
   logfc threshold when determining the downstream targets of a perturbed gene.
   Default: 0.1 
   }
+  \item{assay}{
+  The assay with log-normalized expression values. For a Seurat object, the
+  Seurat assay (default: the default assay), whose \code{"data"} layer is
+  used. For a SingleCellExperiment, the name of the assay (default
+  \code{"logcounts"}).
+  }
+  \item{log_base}{
+  SingleCellExperiment only: the base of the log-transformed values in
+  \code{assay}, used for the fold changes of the target gene search. 2 (the
+  default) for \code{scuttle::logNormCounts()}; \code{exp(1)} for values
+  log-normalized by Seurat, e.g. after \code{Seurat::as.SingleCellExperiment()}.
+  }
 
 }
 \value{
 A list with the following elements:
   \item{eff_matrix}{The PS matrix, containing the PS of each cell for each
     perturbed gene.}
-  \item{rds}{The Seurat object with the PS added to its metadata. If
+  \item{rds}{The input object with the PS added to its metadata (Seurat)
+    or \code{colData} (SingleCellExperiment), in a column named
+    \code{<perturbed gene>_eff}. If
     \code{subset_rds = TRUE}, it contains only cells that express guides
     targeting the perturbed genes or the negative controls.}
   \item{optimization_matrix}{The matrices used in the constrained
     optimization.}
   \item{target_gene_search_result}{The results of the target gene search for
     each perturbed gene.}
+}
+\section{Input objects}{
+The target genes of a perturbed gene are the genes differentially expressed
+between its cells and the negative-control cells. For a Seurat object they
+are found with \code{Seurat::FindMarkers()}. For a SingleCellExperiment the
+same test (Wilcoxon, with log2 fold changes computed as Seurat does) runs on
+assay \code{assay}, so an object with the same data gives the same target
+genes and scores; set \code{log_base} to match the log transformation.
+Earlier versions switched a Seurat object to the RNA assay, with a warning;
+the default assay is now used unless \code{assay} is given.
+With \code{background_correction = TRUE}, the clusters come from
+\code{Idents()} (Seurat) or \code{colLabels()} (SingleCellExperiment), and the
+cluster distances from the UMAP embedding (\code{reducedDim(x, "UMAP")} for a
+SingleCellExperiment).
 }
 \examples{
     # set the BARCODE and RDS file path

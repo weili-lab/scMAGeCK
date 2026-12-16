@@ -16,8 +16,9 @@ A guide count matrix (dense or sparse) where columns are cell names and rows
 are guide names.
 }
   \item{RDS}{
-A Seurat object or local RDS file path that contains the scRNA-seq dataset.
-Used to check that the column names of \code{count_mat} are cell names.
+A Seurat or SingleCellExperiment object, or the path of an .rds file that
+holds one. Used to check that the column names of \code{count_mat} are cell
+names.
 }
   \item{guide_to_gene}{
 The target gene of each guide: either a named character vector (names are

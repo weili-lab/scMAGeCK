@@ -7,15 +7,18 @@ Assign single-cell identity to the genes being perturbed
 assign the identity of single cells, by adding a gene column to the metadata.
 }
 \usage{
-assign_cell_identity(BARCODE, RDS, ASSIGNMETHOD = c("unique", "largest"))
+assign_cell_identity(BARCODE = NULL, RDS, ASSIGNMETHOD = c("unique", "largest"))
 }
 \arguments{
   \item{BARCODE}{
 A txt file to include cell identity information, generated from the cell 
-identity collection step; or a corresponding data.frame.
+identity collection step; or a corresponding data.frame. For a
+SingleCellExperiment, \code{NULL} (the default) uses the guide counts in
+\code{altExp(RDS, "sgRNA")} (see \code{\link{scmageck_rra}}).
 }
   \item{RDS}{
-RDS object from the pre-processRDS step; or a path to RDS file.
+A Seurat or SingleCellExperiment object, or the path of an .rds file that
+holds one.
 }
   \item{ASSIGNMETHOD}{
 Determine the way to assign cell identity. "unique" only assigns single cells that only have 1 guide 
@@ -24,7 +27,8 @@ detected (others are labeled as NA or doublet).
 }
 }
 \value{
-  The input Seurat object with per-cell identity added to its metadata:
+  The input object with per-cell identity added to its metadata (Seurat) or
+  \code{colData} (SingleCellExperiment):
   \code{gene}, \code{sgrna} and \code{umi_count} columns (cells with
   multiple guides are labeled \code{"doublet"} under the \code{"unique"} method).
 }

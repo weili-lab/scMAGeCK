@@ -8,18 +8,28 @@ Use linear regression to estimate the effect of each perturbation on the
 expression of every gene in the dataset.
 }
 \usage{
-scmageck_lr(BARCODE, RDS, NEGCTRL, SELECT_GENE=NULL, LABEL = NULL,  
-PERMUTATION = NULL, SIGNATURE = NULL, SAVEPATH = NULL, LAMBDA = 0.01,GENE_FRAC=0.01,SLOT='scale.data')
+scmageck_lr(BARCODE = NULL, RDS, NEGCTRL, SELECT_GENE=NULL, LABEL = NULL,  
+PERMUTATION = NULL, SIGNATURE = NULL, SAVEPATH = NULL, LAMBDA = 0.01,GENE_FRAC=0.01,SLOT='scale.data',
+assay = NULL)
 }
 \arguments{
   \item{BARCODE}{
 A txt file to include cell identity information, generated from the cell 
-identity collection step; or a corresponding data.frame.
+identity collection step; or a corresponding data.frame. \code{NULL} (the
+default) uses the guide assignments stored in the object: for a
+SingleCellExperiment, the guide counts in assay \code{counts} of
+\code{altExp(RDS, "sgRNA")}, with the target gene of each guide in its \code{rowData} column \code{gene};
+otherwise the metadata (\code{colData}) columns \code{gene} and \code{sgrna}
+(and \code{umi_count}) written by \code{\link{assign_cell_identity}}, one
+guide per cell.
+LR uses every guide of a cell, so for cells with several guides use a
+table or \code{altExp(RDS, "sgRNA")}.
 }
   \item{RDS}{
-A Seurat object or local RDS file path that contains the scRNA-seq dataset; 
-or a path to RDS file.
-Note that the dataset has to be normalized and scaled. 
+A Seurat or SingleCellExperiment object that contains the scRNA-seq
+dataset, or the path of an .rds file that holds one. A Seurat object has to
+be normalized (and, for the default \code{SLOT}, scaled); for a
+SingleCellExperiment, see \code{assay}.
 }
   \item{NEGCTRL}{
 The name of the genes (separated by ",") served as negative controls.
@@ -44,8 +54,9 @@ A parameter for the LR model for ridge regression. Default: 0.01.
   \item{GENE_FRAC}{
 A parameter for filtering low expressed genes. By default, only genes 
 that have expressions in at least that fractions of cells (in raw count table) are kept. 
-If raw count table is not found, will look into scaled expression, 
-and only keep genes whose expression is greater than zero in at least that fraction of cells.
+If raw count table is not found, the expression values used for the regression
+are checked instead: genes are kept when their value is above zero in at least
+that fraction of cells, or, for scaled (centered) values, at least zero.
 Default: 0.01.
 }
   \item{SIGNATURE}{
@@ -56,7 +67,19 @@ Note that this parameter for applying LR model for the gene set analysis.
 Reference: http://software.broadinstitute.org/cancer/software/gsea/wiki/index.php/Data_formats
 }
  \item{SLOT}{
-Use the slot in Seurat object for plot. May choose 'data', 'scale.data' or 'counts'. See GetAssayData function in Seurat.
+Seurat objects only: the layer of the assay to use, \code{"scale.data"}
+(default), \code{"data"} or \code{"counts"}. See \code{GetAssayData} in
+Seurat. Ignored for a SingleCellExperiment, which uses \code{assay}.
+}
+  \item{assay}{
+The assay to use. For a Seurat object, the name of the Seurat assay
+(default: the default assay), read from layer \code{SLOT}. For a
+SingleCellExperiment, the name of the assay (default \code{"logcounts"}).
+Genes are filtered on the raw counts (the \code{"counts"} layer, or the
+\code{"counts"} assay of a SingleCellExperiment if there is one). The
+coefficients scale with the values used: log2 \code{logcounts} give
+coefficients \eqn{1/\log 2} times those of Seurat's natural-log
+\code{"data"} layer, with the same p values.
 }
 }
 \value{

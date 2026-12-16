@@ -1,8 +1,8 @@
 Package: scMAGeCK
 Type: Package
 Title: Identify genes associated with multiple expression phenotypes in single-cell CRISPR screening data
-Version: 0.99.3
-Date: 2026-12-11
+Version: 0.99.4
+Date: 2026-12-15
 Authors@R: c(
     person("Wei", "Li", email = "li.david.wei@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0002-2163-7903")),
@@ -11,16 +11,13 @@ Authors@R: c(
     person("Han", "Xu", role = "ctb",
            comment = "Original author of the RRA C++ code (src/)"),
     person("Dana-Farber Cancer Institute", role = "cph",
-           comment = "RRA code from MAGeCK: RRA.cpp, math_api.*, words.* (src/)"),
+           comment = "RRA code from MAGeCK: RRA.cpp, math_api.* (src/)"),
     person("Children's National Hospital", role = "cph"),
-    person("University of Maryland", role = "cph"),
-    person("Steve", "Park", role = "ctb",
-           comment = "Author of rngs.* and rvgs.* (src/)"),
-    person("Dave", "Geyer", role = "ctb",
-           comment = "Author of rngs.* and rvgs.* (src/)"))
+    person("University of Maryland", role = "cph"))
 Description: scMAGeCK is a computational model to identify genes associated
     with multiple expression phenotypes from CRISPR screening coupled with
-    single-cell RNA sequencing data (e.g. CROP-seq, Perturb-seq). It provides
+    single-cell RNA sequencing data (e.g. CROP-seq, Perturb-seq). It works
+    on Seurat and SingleCellExperiment objects. It provides
     two complementary modules: a rank-based test (scMAGeCK-RRA) that links a
     perturbation to a single marker or gene signature, and a linear-regression
     test (scMAGeCK-LR) that estimates the effect of each perturbation on the
@@ -33,8 +30,9 @@ BugReports: https://github.com/weili-lab/scMAGeCK/issues
 biocViews: CRISPR, SingleCell, RNASeq, Sequencing, PooledScreens, Transcriptomics, GeneExpression, Regression
 NeedsCompilation: yes
 Depends: R (>= 4.6.0)
-Imports: Seurat (>= 5.0.0), ggplot2, stats, utils, methods, graphics, grDevices, Rcpp
+Imports: Seurat (>= 5.0.0), SingleCellExperiment, SummarizedExperiment, Matrix,
+    ggplot2, stats, utils, methods, graphics, grDevices, Rcpp
 LinkingTo: Rcpp
-Suggests: knitr, rmarkdown, BiocStyle, testthat (>= 3.0.0), withr, Matrix
+Suggests: knitr, rmarkdown, BiocStyle, testthat (>= 3.0.0), withr
 VignetteBuilder: knitr
 Config/testthat/edition: 3

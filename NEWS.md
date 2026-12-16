@@ -1,3 +1,53 @@
+# scMAGeCK 0.99.4
+
+Bioconductor review, round 2: SingleCellExperiment support.
+
+* `scmageck_rra()`, `scmageck_lr()`, `scmageck_eff_estimate()`,
+  `scmageck_best_lambda()`, `assign_cell_identity()` and
+  `guidematrix_to_triplet()` accept a SingleCellExperiment as well as a
+  Seurat object. All reads and writes of the object go through one internal
+  layer (`R/accessors.R`); Seurat objects are handled exactly as before.
+  `featurePlot()` and `pre_processRDS()` remain Seurat-only and say so.
+* New argument `assay`: the Seurat assay (default: the default assay, read
+  from layer `SLOT`), or the SingleCellExperiment assay (default
+  `"logcounts"`). `SLOT` applies to Seurat objects only; for a
+  SingleCellExperiment it is ignored, so `SLOT = "counts"` cannot override
+  `assay`.
+* Guide assignments can be stored in the object: with `BARCODE = NULL` (now
+  the default) the functions use the guide counts in assay `counts` of
+  `altExp(sce, "sgRNA")`,
+  with each guide's target gene in its `rowData` column `gene`; otherwise
+  the metadata / `colData` columns `gene` and `sgrna` written by
+  `assign_cell_identity()`.
+* `scmageck_eff_estimate()`: for a SingleCellExperiment, the target genes
+  are found with the same test as Seurat's `FindMarkers()` (Wilcoxon, with
+  Seurat's log2 fold changes), run on the expression matrix; the new
+  argument `log_base` (default 2, for `scuttle::logNormCounts()`) gives the
+  log base of the values. On the same data, Seurat and SingleCellExperiment
+  input give the same target genes and scores. Background correction uses
+  `colLabels()` and `reducedDim(x, "UMAP")` for a SingleCellExperiment. The
+  scores are returned in `colData`.
+* `scmageck_eff_estimate()` no longer switches a Seurat object to the RNA
+  assay (it used to, with a warning): it uses the default assay, or `assay`.
+  `assay_for_cor` is deprecated, with a warning, in favour of `assay`.
+  `scmageck_best_lambda()` gains `assay` and `log_base`, passed on to
+  `scmageck_eff_estimate()`, and no longer forces RNA either.
+* `scmageck_lr()`: when the object has no raw counts (e.g. a
+  SingleCellExperiment with only `logcounts`), the `GENE_FRAC` filter on
+  nonnegative values now keeps genes above 0 in enough cells; it used to
+  keep every gene, including all-zero genes, which got p-values of 0.
+  Centered (scaled) values are filtered as before.
+* Removed the correlation-based target gene search in `select_target_gene()`,
+  which had been switched off (`& FALSE`), with its helper
+  `get_exp_cor_frame()`, and `getscaledata()`, replaced by the accessors.
+* Imports SingleCellExperiment, SummarizedExperiment and Matrix.
+* DESCRIPTION: removed the authors of `rngs.*` and `rvgs.*` and the mention
+  of `words.*`, whose files were deleted in 0.99.3.
+* Tests compare Seurat and SingleCellExperiment input for RRA, LR, effect
+  estimation (with and without background correction) and
+  `scmageck_best_lambda()`, check `BARCODE = NULL` and pin the Seurat target
+  genes found by 0.99.3.
+
 # scMAGeCK 0.99.3
 
 Bioconductor review, round 2 (R code). In progress.

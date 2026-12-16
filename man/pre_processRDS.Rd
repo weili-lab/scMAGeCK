@@ -16,7 +16,10 @@ identity collection step.
 } 
   \item{RDS}{
 A Seurat object or local RDS file path that contains the scRNA-seq dataset. 
-Note that the dataset has to be normalized and scaled.
+Note that the dataset has to be normalized and scaled. pre_processRDS
+supports Seurat objects only; for a SingleCellExperiment, store the guide
+counts in \code{altExp(sce, "sgRNA")} instead (see
+\code{\link{scmageck_rra}}).
 }
   \item{normalize}{
 Whether to perform normalization on sgRNA count matrix 

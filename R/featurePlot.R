@@ -1,6 +1,8 @@
 featurePlot <- function(RDS, TYPE = c("Dis", "Vln", "ECDF", "Den"), BARCODE = NULL, sgRNA = NULL, GENE = NULL, CONTROL = NULL, GROUP2=NULL, SLOT='data', 
     palette = NULL, label.size = 3, axis.size = 12, title.size = 15, legend.text = 10, fill = "#56B4E9")  {
   TYPE <- match.arg(TYPE)
+  RDS <- .sc_load(RDS)
+  .sc_require_seurat(RDS, "featurePlot")
   p<-NULL
   if (TYPE == "Dis") {
     if (is.null(BARCODE)) {

@@ -9,19 +9,25 @@ This function identifies the best value for lambda, a tuning parameter used in a
 \usage{
 scmageck_best_lambda(
   rds_object,
-  bc_frame,
+  bc_frame = NULL,
   non_target_ctrl = "NT",
   lambda_seq = 10^seq(-3, 3, length = 10),
   pseudogene_label = "PSEUDO_GENE",
-  pseudogene_num = 250
+  pseudogene_num = 250,
+  assay = NULL,
+  log_base = 2
 )
 }
 \arguments{
   \item{rds_object}{
-  Seurat object or local RDS file path that contains the scRNA-seq dataset. Alternatively, you can provide the path to an RDS file. The dataset should only contain cells expressing non-targeting gRNA, which will be used as negative controls for lambda tuning.
+  A Seurat or SingleCellExperiment object that contains the scRNA-seq
+  dataset, or the path of an .rds file that holds one.
   }
   \item{bc_frame}{
-  A txt file or corresponding data.frame that includes cell identity information generated from the cell identity collection step. The bc_frame should have the same number of rows as the rds_object input, and each row should contain a unique cell barcode or identifier along with its corresponding cell identity.
+  A txt file or corresponding data.frame that includes cell identity
+  information generated from the cell identity collection step. \code{NULL}
+  (the default) uses the guide assignments stored in the object; see
+  \code{BARCODE} in \code{\link{scmageck_rra}}.
   }
   \item{non_target_ctrl}{
   A character vector or string containing a comma-separated list of genes that serve as negative controls.
@@ -36,6 +42,17 @@ scmageck_best_lambda(
   The number of non-targeting control cells relabelled as a pseudogene for
   false positive rate evaluation. The default is 250. If there are no more
   control cells than this, half of them are used, with a warning.
+  }
+  \item{assay}{
+  Passed to \code{\link{scmageck_eff_estimate}}: the assay with
+  log-normalized values (default: the default Seurat assay, or
+  \code{"logcounts"} for a SingleCellExperiment).
+  }
+  \item{log_base}{
+  Passed to \code{\link{scmageck_eff_estimate}}. SingleCellExperiment only:
+  the base of the log-transformed values in \code{assay}; 2 (the default) for
+  \code{scuttle::logNormCounts()}, \code{exp(1)} for values log-normalized by
+  Seurat, e.g. after \code{Seurat::as.SingleCellExperiment()}.
   }
 }
 \value{
