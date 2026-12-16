@@ -14,10 +14,10 @@ guidematrix_to_triplet <- function(count_mat, RDS, guide_to_gene = NULL) {
   }
   n_found = sum(cell_names %in% colnames(targetobj))
   if (n_found == 0) {
-    stop("Cell names in guide matrix do not match those in Seurat object. Are columns cell names?")
+    stop("Cell names in guide matrix do not match those in the object. Are columns cell names?")
   }
   if (n_found < 0.01 * length(cell_names)) {
-    warning("Less than 1% of cells in guide matrix can be found on Seurat object.")
+    warning("Less than 1% of cells in guide matrix can be found in the object.")
   }
 
   # non-zero entries, in column-major order

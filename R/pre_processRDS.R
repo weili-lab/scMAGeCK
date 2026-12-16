@@ -16,14 +16,8 @@ pre_processRDS <- function(BARCODE, RDS, normalize = TRUE, scale = TRUE) {
   message(paste("Total barcode records:", nrow(bc_dox)))
   
   # read Seurat RDS file ####
-  if (is.character(RDS)) {
-    message(paste("Reading RDS file:", RDS))
-    targetobj = readRDS(RDS)
-  } else {
-    targetobj = RDS
-  }
-  # ensure the object is compatible with the installed Seurat version
-  targetobj = UpdateSeuratObject(targetobj)
+  targetobj = .sc_load(RDS)
+  .sc_require_seurat(targetobj, "pre_processRDS")
 
   # check if names are consistent
   bc_dox$cell = match_cell_names(bc_dox$cell, colnames(x = targetobj))

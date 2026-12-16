@@ -15,7 +15,8 @@ legend.text = 10, fill = "#56B4E9")
 }
 \arguments{
   \item{RDS}{
-RDS object from the pre-processRDS step
+A Seurat object from the pre-processRDS step, or the path of an .rds file
+that holds one. featurePlot supports Seurat objects only.
 }
   \item{TYPE}{
 Type of the plot: \code{"Dis"}, number of sgRNAs per cell; \code{"Vln"} or

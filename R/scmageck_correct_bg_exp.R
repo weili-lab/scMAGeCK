@@ -8,14 +8,12 @@ scmageck_correct_bg_exp<-function(rds,tr_x,tr_y,
   
 
   tr_y_dup=tr_y
-  # clustering information
-  if(is.null(Idents(rds))){
-    stop('Background exp correction but cannot find clustering assignments from meta data. Either do the clustering first or set up Idents of your cells with clustering results')
+  # clustering information: Idents() (Seurat) or colLabels() (SingleCellExperiment)
+  cell_name_clusters=.sc_clusters(rds)
+  if(is.null(cell_name_clusters)){
+    stop('Background exp correction but cannot find clustering assignments. Either do the clustering first, or set Idents() (Seurat) or colLabels() (SingleCellExperiment) of your cells to the clustering results')
   }
-  cell_name_clusters=as.character(Idents(rds))
-  cell_name=Cells(rds)
-  names(cell_name_clusters)=cell_name
-  #all_clusters=as.character(rds@meta.data[rownames(tr_x),cluster_column])
+  cell_name=colnames(rds)
   all_clusters=cell_name_clusters[rownames(tr_x)]
 
   # only use neg ctrl guides
@@ -26,13 +24,7 @@ scmageck_correct_bg_exp<-function(rds,tr_x,tr_y,
   message(paste('Neg ctrl cells:',length(ng_ctrl_cells)))
 
   # calculate cluster distances
-  rds_red=Reductions(rds,slot= reductions_used)
-  if(is.null(rds_red)){
-    stop(paste('Cannot find reduction',rds_red,'from Seurat object, which will be needed for gene expression correction.'))
-  }
-  embedding_data=rds_red@cell.embeddings
-  
-  #browser()
+  embedding_data=.sc_embedding(rds, reductions_used)
 
   avg_dist_mat=NULL
   avg_dist_mat_rc=c()

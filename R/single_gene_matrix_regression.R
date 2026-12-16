@@ -5,12 +5,14 @@
 # expressed genes)
 
 single_gene_matrix_regression <- function(targetobj, ngctrlgene = c("NonTargetingControlGuideForHuman"), 
-    indmatrix = NULL, high_gene_frac = 0.01, selected_genes_list = NULL, slot = 'scale.data') {
+    indmatrix = NULL, high_gene_frac = 0.01, selected_genes_list = NULL, slot = 'scale.data',
+    assay = NULL) {
     # return X matrix and Y matrix for regression note that all the ngctrlgene are merged into one
     # column, 'NegCtrl' if indmatrix is provided, the Xmat will be constructed from indmatrix
     outlier_threshold = 0.95
-    rawf = getscaledata(targetobj, slot = 'counts')
-    scalef = getscaledata(targetobj, slot = slot) # may be scale data or data
+    # raw counts (NULL for a SingleCellExperiment without a counts assay)
+    rawf = .sc_expr(targetobj, assay = assay, layer = 'counts')
+    scalef = .sc_expr(targetobj, assay = assay, layer = slot) # may be scale data or data
 
     select_genes = rownames(scalef)
     select_genes = select_genes [!is.na(select_genes)]
@@ -21,14 +23,14 @@ single_gene_matrix_regression <- function(targetobj, ngctrlgene = c("NonTargetin
         }
     }
 
-    if(nrow(rawf)>0){
+    if(!is.null(rawf) && nrow(rawf)>0){
         select_genes = select_genes [ select_genes %in% rownames(rawf) ]
         rawf2 = as.matrix(rawf[select_genes,])
         #browser()
         select_genes = rownames(rawf2)[which(rowSums(rawf2 != 0) >= ncol(rawf2) * high_gene_frac)]
         message(paste('Filter genes whose expression is greater than 0 in raw read count in less than',high_gene_frac,'single-cell populations.' ))
     } else {
-        message(paste('Cannot find raw read count in Seurat object. Use scaled data instead, and filter genes whose expression is greater than 0 in less than',high_gene_frac,'single-cell populations.' ))
+        message(paste('Cannot find raw read count in the object. Use scaled data instead, and filter genes whose expression is greater than 0 in less than',high_gene_frac,'single-cell populations.' ))
         scalef2 = as.matrix(scalef [select_genes,])
         select_genes = rownames(scalef2)[which(rowSums(scalef2 >= 0) >= ncol(scalef2) * high_gene_frac)]
     }
@@ -41,7 +43,8 @@ single_gene_matrix_regression <- function(targetobj, ngctrlgene = c("NonTargetin
     
     
     if (is.null(indmatrix)) {
-        select_cells = rownames(targetobj@meta.data)[which(!is.na(targetobj@meta.data$geneID))]
+        meta = .sc_meta(targetobj)
+        select_cells = rownames(meta)[which(!is.na(meta$geneID))]
     } else {
         select_cells = rownames(indmatrix)
         select_cells = select_cells[select_cells %in% colnames(scalef)]
@@ -52,7 +55,7 @@ single_gene_matrix_regression <- function(targetobj, ngctrlgene = c("NonTargetin
     
     Ymat = t(YmatT)  # (cells * expressed genes)
     if (is.null(indmatrix)) {
-        tgf = targetobj@meta.data[select_cells, "geneID"]
+        tgf = meta[select_cells, "geneID"]
         tgf[tgf %in% ngctrlgene] = "NegCtrl"
         tgphenotype = as.factor(tgf)
         Xmat = matrix(rep(0, length(select_cells) * length(unique(tgphenotype))), nrow = length(select_cells))

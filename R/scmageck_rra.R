@@ -1,6 +1,6 @@
-scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCTRL = NULL, SIGNATURE = NULL,
+scmageck_rra <- function(BARCODE = NULL, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCTRL = NULL, SIGNATURE = NULL,
     KEEPTMP = FALSE, PATHWAY = FALSE, SAVEPATH = NULL, ASSIGNMETHOD = c('largest', 'unique'),
-    SLOT = 'scale.data') {
+    SLOT = 'scale.data', assay = NULL) {
   ASSIGNMETHOD <- match.arg(ASSIGNMETHOD)
   # RRA is built in since v1.5.1 and runs in memory since 0.99.3: an
   # external RRA program and temporary files are no longer used.
@@ -18,17 +18,11 @@ scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCT
     data_label = "sample1"
   }
   
+  # read the Seurat or SingleCellExperiment object ####
+  targetobj = .sc_load(RDS)
+  .sc_check_assay(targetobj, assay)
   # read cell assignment and libray file ####
-  bc_dox = NULL
-  if (is.character(BARCODE)) {
-    bc_dox = read.table(BARCODE, header = TRUE, as.is = TRUE)
-  } else {
-    bc_dox = BARCODE
-  }
-  # check barcode file
-  if (sum(colnames(bc_dox) %in% c("cell", "barcode", "gene")) != 3) {
-    stop("cell, barcode, or gene column names not found in barcode file.")
-  }
+  bc_dox = .read_barcode(BARCODE, targetobj)
   
   if(!is.null(SIGNATURE)) {
     message(paste("ispathway: TRUE"))
@@ -69,15 +63,6 @@ scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCT
   message(paste("Total barcode records:", nrow(bc_dox)))
   message(paste("Unique barcode records:", nrow(bc_dox_uq)))
   
-  # read Seurat RDS file ####
-  if (is.character(RDS)) {
-    message(paste("Reading RDS file:", RDS))
-    targetobj = readRDS(RDS)
-  } else {
-    targetobj = RDS
-  }
-  # ensure the object is compatible with the installed Seurat version
-  targetobj = UpdateSeuratObject(targetobj)
   # check if names are consistent
   matched_cells = match_cell_names(bc_dox$cell, colnames(x = targetobj))
   if (!identical(matched_cells, as.character(bc_dox$cell))) {
@@ -87,8 +72,8 @@ scmageck_rra <- function(BARCODE, RDS, GENE, RRAPATH = NULL, LABEL = NULL, NEGCT
   }
   bc_dox$cell = matched_cells
   # run RRA ####
-  #scalef = GetAssayData(object = targetobj, slot = "scale.data")
-  scalef=getscaledata(targetobj,slot=SLOT)
+  # SLOT: Seurat layer; assay: Seurat assay or SingleCellExperiment assay
+  scalef = .sc_expr(targetobj, assay = assay, layer = SLOT)
   
   # run RRA on one expression vector (one value per cell)
   run_rra <- function(texp) {

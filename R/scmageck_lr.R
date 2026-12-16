@@ -1,5 +1,6 @@
-scmageck_lr <- function(BARCODE, RDS, NEGCTRL, SELECT_GENE = NULL, LABEL = NULL, PERMUTATION = NULL,
-    SIGNATURE = NULL, SAVEPATH = NULL, LAMBDA = 0.01, GENE_FRAC = 0.01, SLOT = 'scale.data') {
+scmageck_lr <- function(BARCODE = NULL, RDS, NEGCTRL, SELECT_GENE = NULL, LABEL = NULL, PERMUTATION = NULL,
+    SIGNATURE = NULL, SAVEPATH = NULL, LAMBDA = 0.01, GENE_FRAC = 0.01, SLOT = 'scale.data',
+    assay = NULL) {
   if (!is.null(LABEL)) {
     data_label = LABEL
   } else {
@@ -20,18 +21,12 @@ scmageck_lr <- function(BARCODE, RDS, NEGCTRL, SELECT_GENE = NULL, LABEL = NULL,
     message(paste("run_signature: FALSE"))
   }
   
+  # read the Seurat or SingleCellExperiment object ####
+  targetobj = .sc_load(RDS)
+  .sc_check_assay(targetobj, assay)
   # read cell assignment and libray file ####
-  bc_dox = NULL
-  if (is.character(BARCODE)) {
-    bc_dox = read.table(BARCODE, header = TRUE, as.is = TRUE)
-  } else {
-    bc_dox = BARCODE
-  }
-  
-  if (sum(colnames(bc_dox) %in% c("cell", "barcode", "gene")) != 3) {
-    stop("cell, barcode, or gene column names not found in barcode file.")
-  }
-  
+  bc_dox = .read_barcode(BARCODE, targetobj)
+
   guide_count = table(bc_dox$cell)
   ncnt = table(table(bc_dox$cell))
   message(paste("Total barcode records:", nrow(bc_dox)))
@@ -40,15 +35,6 @@ scmageck_lr <- function(BARCODE, RDS, NEGCTRL, SELECT_GENE = NULL, LABEL = NULL,
   ngctrlgenelist = strsplit(NEGCTRL, ",")[[1]]
   message(paste("Neg Ctrl guide:", paste(ngctrlgenelist, collapse = ";")))
   
-  # read Seurat RDS file ####
-  if (is.character(RDS)) {
-    message(paste("Reading RDS file:", RDS))
-    targetobj = readRDS(RDS)
-  } else {
-    targetobj = RDS
-  }
-  # ensure the object is compatible with the installed Seurat version
-  targetobj = UpdateSeuratObject(targetobj)
   # check if names are consistent 
   bc_dox$cell = match_cell_names(bc_dox$cell, colnames(x = targetobj))
   # bc_dox[,1]=sub('-\\d$','',bc_dox[,1])
@@ -63,7 +49,8 @@ scmageck_lr <- function(BARCODE, RDS, NEGCTRL, SELECT_GENE = NULL, LABEL = NULL,
   
   # try to perform matrix regresson on single genes ####
   mat_for_single_reg = single_gene_matrix_regression(targetobj, selected_genes_list = SELECT_GENE, 
-      ngctrlgene = ngctrlgenelist, indmatrix = ind_matrix, high_gene_frac = GENE_FRAC, slot = SLOT)
+      ngctrlgene = ngctrlgenelist, indmatrix = ind_matrix, high_gene_frac = GENE_FRAC, slot = SLOT,
+      assay = assay)
   Xmat = mat_for_single_reg[[1]]
   
   # Xmat[,which(colnames(Xmat)%in%ngctrlgenelist)[1]]=1 # already integrated into function

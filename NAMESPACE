@@ -25,13 +25,13 @@ importFrom(Rcpp, evalCpp)
 importFrom(Seurat,
            AddMetaData,
            as.sparse,
+           Assays,
            Cells,
            CreateAssayObject,
-           DefaultAssay,
-           "DefaultAssay<-",
            FeaturePlot,
            FetchData,
            FindMarkers,
+           FoldChange,
            GetAssayData,
            Idents,
            NormalizeData,
@@ -77,6 +77,10 @@ importFrom(graphics, plot)
 importFrom(stats, p.adjust, quantile, runif)
 
 importFrom(utils, combn, read.delim, read.table, write.table)
+
+# SingleCellExperiment, SummarizedExperiment and Matrix are called with
+# pkg::fun() (see R/accessors.R and R/select_target_gene.R): the names
+# assay, colData, ... are also argument and variable names in this package.
 
 # Compiled code ------------------------------------------------------------
 

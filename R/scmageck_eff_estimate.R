@@ -1,33 +1,32 @@
-scmageck_eff_estimate<-function(rds_object, bc_frame, perturb_gene, non_target_ctrl, 
+scmageck_eff_estimate<-function(rds_object, bc_frame = NULL, perturb_gene, non_target_ctrl, 
                                 perturb_target_gene = NULL,
                                 scale_factor=3, 
                                 target_gene_min=10,
                                 target_gene_max=500,
-                                assay_for_cor='RNA',
+                                assay_for_cor=NULL,
                                 subset_rds=TRUE,
 				scale_score=TRUE,
 				perturb_gene_exp_id_list=NULL,
 				lambda=0,
 				background_correction=FALSE,
 				use_perturb_exp=TRUE,
-                                logfc.threshold=0.1){
+                                logfc.threshold=0.1,
+                                assay=NULL,
+                                log_base=2){
   
-  if (is.character(rds_object)) {
-    message(paste("Reading RDS file:", rds_object))
-    rds_object = readRDS(rds_object)
+  # read the Seurat or SingleCellExperiment object
+  rds_object = .sc_load(rds_object, arg = "rds_object")
+  if (!is.null(assay_for_cor)) {
+    warning("assay_for_cor is deprecated; use assay instead.", call. = FALSE)
+    assay = assay %||% assay_for_cor
   }
-  # ensure the object is compatible with the installed Seurat version
-  rds_object = UpdateSeuratObject(rds_object)
+  # NULL: the default assay of a Seurat object, "logcounts" for a
+  # SingleCellExperiment
+  .sc_check_assay(rds_object, assay)
 
-  if (is.character(bc_frame)) {
-    bc_frame = read.table(bc_frame, header = TRUE, as.is = TRUE)
-  } 
+  bc_frame = .read_barcode(bc_frame, rds_object)
   bc_frame$cell = match_cell_names(bc_frame$cell, colnames(rds_object))
   # only consider cells that contains perturbed gene or negative controls
-  if(DefaultAssay(rds_object)!='RNA'){
-    warning('Your default assay is not RNA. Did you forget to set default assay?')
-    DefaultAssay(rds_object)='RNA'
-  }
   bc_frame$gene = as.character(bc_frame$gene) # convert to string in cases this is a factor
   bc_subset<-subset(bc_frame,gene%in% c(perturb_gene,non_target_ctrl))
   
@@ -35,7 +34,9 @@ scmageck_eff_estimate<-function(rds_object, bc_frame, perturb_gene, non_target_c
   rds_used=rds_object
   if(subset_rds){
     rds_object<-assign_cell_identity(bc_subset,rds_object, ASSIGNMETHOD='largest')
-    rds_used=subset(rds_object,subset = gene %in% c(perturb_gene,non_target_ctrl))
+    meta_gene=.sc_meta(rds_object)$gene
+    rds_used=.sc_subset_cells(rds_object,
+      colnames(rds_object)[meta_gene %in% c(perturb_gene,non_target_ctrl)])
     #rds_used$gene=as.character(rds_used$gene) # convert to character
   }
   target_gene_results_list=list()
@@ -50,10 +51,6 @@ scmageck_eff_estimate<-function(rds_object, bc_frame, perturb_gene, non_target_c
     for(gl_pt_i in seq_along(perturb_gene)){
       gl_pt=perturb_gene[gl_pt_i]
       message(paste('Search for', gl_pt, 'target genes..'))
-      if(sum(names(rds_used)==assay_for_cor)==0){ # Assays(rds_used) doesn't work
-        stop(paste('Cannot found desired assay', assay_for_cor, 'for estimating correlations.'))
-      }
-
       perturb_gene_exp_id=NULL
       if(!is.null(perturb_gene_exp_id_list)){
 	perturb_gene_exp_id=perturb_gene_exp_id_list[gl_pt_i]
@@ -62,9 +59,9 @@ scmageck_eff_estimate<-function(rds_object, bc_frame, perturb_gene, non_target_c
       perturbed_target_gene_list=select_target_gene(rds_used, bc_subset, gl_pt, non_target_ctrl, 
                                                     min_gene_num = target_gene_min, 
                                                     max_gene_num = target_gene_max,
-                                                    assay_for_expcor = assay_for_cor,
-                                                    perturb_gene_exp_id=perturb_gene_exp_id,
-                                                    logfc.threshold=logfc.threshold) 
+                                                    logfc.threshold=logfc.threshold,
+                                                    assay = assay,
+                                                    log_base = log_base) 
       if(use_perturb_exp==FALSE){ # if we do not want to use the perturbed gene expression in calculation
         tgls=perturbed_target_gene_list$target_gene_list
         if(is.null(perturb_gene_exp_id)){
@@ -82,8 +79,11 @@ scmageck_eff_estimate<-function(rds_object, bc_frame, perturb_gene, non_target_c
   # use lr for initial estimation
   message(paste('Using scmageck_lr for initial beta score estimation...'))
   #browser()
+  # the "data" layer of a Seurat assay; SLOT does not apply to a
+  # SingleCellExperiment, which uses `assay` (default "logcounts")
   lr_res<-scmageck_lr(bc_subset, rds_used,non_target_ctrl,
-                      SELECT_GENE = perturb_target_gene, LABEL='targetgene_lr', PERMUTATION = 100,SLOT='data')
+                      SELECT_GENE = perturb_target_gene, LABEL='targetgene_lr', PERMUTATION = 100,SLOT='data',
+                      assay = assay)
   
   
   lr_score<-lr_res[[1]]
@@ -146,7 +146,7 @@ scmageck_eff_estimate<-function(rds_object, bc_frame, perturb_gene, non_target_c
   }
   eff_estimate=tr_x_update[,perturb_gene]
   
-  rds_used=AddMetaData(rds_used,eff_estimate,col.name=paste(perturb_gene,'eff',sep='_'))
+  rds_used=.sc_add_meta(rds_used,eff_estimate,paste(perturb_gene,'eff',sep='_'))
     
   
   optimization_matrix=list(tr_x=tr_x,tr_y=tr_y,beta_score=tr_score)
