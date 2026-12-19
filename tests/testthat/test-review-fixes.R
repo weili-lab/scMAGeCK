@@ -70,3 +70,22 @@ test_that("featurePlot Den falls back to the summed guide counts", {
     expect_true(any(vapply(p2$layers, function(l) inherits(l$geom,
         "GeomDensity2d"), logical(1))))
 })
+
+test_that("read_gmt_file reads tab-separated gene sets", {
+    gmt <- suppressMessages(read_gmt_file(system.file("extdata",
+        "test_symbols.gmt.txt", package = "scMAGeCK")))
+    expect_true(is.matrix(gmt))
+    expect_identical(colnames(gmt), paste0("TEST_SIGNATURE_", 1:5))
+    expect_identical(gmt[, "TEST_SIGNATURE_1"][1:4],
+        c(V3 = "APC", V4 = "ARID1A", V5 = "ATM", V6 = "BRCA2"))
+    expect_true(all(gmt[5:6, "TEST_SIGNATURE_1"] == ""))
+    # one gene set, and a description with spaces
+    f <- withr::local_tempfile(fileext = ".gmt")
+    writeLines("SET_A\tsome description\tTP53\tMKI67", f)
+    one <- suppressMessages(read_gmt_file(f))
+    expect_identical(dim(one), c(2L, 1L))
+    expect_identical(unname(one[, "SET_A"]), c("TP53", "MKI67"))
+    expect_message(read_gmt_file(f), "Total signature records: 1")
+    writeLines(character(0), f)
+    expect_error(read_gmt_file(f), "No gene sets")
+})

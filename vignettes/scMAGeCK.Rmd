@@ -4,26 +4,74 @@ author: "Wei Li, Xiaolong Cheng, Lin Yang"
 date: "`r format(Sys.Date(), '%B %d, %Y')`"
 package: scMAGeCK
 output:
-  BiocStyle::html_document:
-    toc: true
-    toc_float: true
+    BiocStyle::html_document:
+        toc: true
+        toc_float: true
 vignette: >
-  %\VignetteIndexEntry{Analysing single-cell CRISPR screens with scMAGeCK}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+    %\VignetteIndexEntry{Analysing single-cell CRISPR screens with scMAGeCK}
+    %\VignetteEngine{knitr::rmarkdown}
+    %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, fig.width = 6,
+    fig.height = 4)
 ```
 
-## Introduction
+The functions of scMAGeCK report their progress with messages, which are
+hidden in this vignette.
 
-scMAGeCK is a computational model to identify genes associated with multiple expression phenotypes from CRISPR screening coupled with single-cell RNA sequencing data (e.g., CROP-seq).
+# Introduction
 
-scMAGeCK is based on our previous [MAGeCK](http://mageck.sourceforge.net) and MAGeCK-VISPR models for pooled CRISPR screens, but further extends to scRNA-seq as the readout of the screening experiment. scMAGeCK consists of two modules: scMAGeCK-Robust Rank Aggregation (RRA), a sensitive and precise algorithm to detect genes whose perturbation links to one single marker expression; and scMAGeCK-LR, a linear-regression based approach that unravels the perturbation effects on thousands of gene expressions, especially from cells undergo multiple perturbations.
+In a single-cell CRISPR screen (for example CROP-seq, Perturb-seq or
+ECCITE-seq), a pool of cells is transduced with a library of guide RNAs, and
+single-cell RNA sequencing reads out both the transcriptome of each cell and
+the guide(s) it carries. scMAGeCK identifies the perturbed genes that change
+the expression of one or many genes. It extends our
+[MAGeCK](https://sourceforge.net/projects/mageck/) and MAGeCK-VISPR models
+for pooled CRISPR screens to single-cell readouts
+([Yang et al., *Genome Biology* 2020](https://doi.org/10.1186/s13059-020-1928-4)),
+and has three modules:
 
-## Installation
+* **scMAGeCK-RRA** (`scmageck_rra()`) tests whether perturbing a gene changes
+    the expression of *one* marker gene or gene signature. Cells are ranked by
+    the marker, and robust rank aggregation (RRA), the test used by MAGeCK for
+    pooled screens, asks whether the cells carrying guides of a gene are
+    enriched at the top or the bottom of that ranking. The test is
+    non-parametric and makes no assumption on the distribution of the marker.
+* **scMAGeCK-LR** (`scmageck_lr()`) estimates the effect of *every*
+    perturbation on *every* expressed gene at once, with a ridge regression of
+    the expression matrix on the guide assignments. Because all perturbations
+    are in one model, cells with several guides (high multiplicity of
+    infection, MOI) are used as they are. P values come from permuting cell
+    labels.
+* **Perturbation-response score** (`scmageck_eff_estimate()`) gives every
+    cell a continuous score between 0 and 1 that measures how strongly it
+    shows the expression changes of its perturbation, for example to separate
+    cells in which a knockout worked from cells that escaped it.
+    `scmageck_best_lambda()` helps choose its regularization parameter.
+
+## How scMAGeCK relates to other tools
+
+Several Bioconductor and CRAN packages analyse single-cell CRISPR screens;
+they answer related but different questions, and can be used together:
+
+* **Mixscape** (in Seurat; Papalexi et al., *Nature Genetics* 2021) first
+    removes technical and biological variation shared with nearby control
+    cells, then classifies each targeted cell as perturbed or not perturbed
+    ("escaping") with a mixture model, and visualizes the perturbations.
+    scMAGeCK's perturbation-response score addresses the same heterogeneity
+    with a continuous score rather than a binary call.
+* **sceptre** (Barry et al., *Genome Biology* 2021 and 2024) tests
+    perturbation-gene pairs with a negative binomial model combined with
+    resampling of the guide assignments, with an emphasis on well-calibrated
+    p values at both low and high MOI.
+* **scMAGeCK** offers a rank-based test of a chosen marker or signature
+    (RRA), a joint model of all perturbations and genes that handles cells
+    with several guides (LR), and a per-cell perturbation-response score.
+    It works on Seurat and `SingleCellExperiment` objects.
+
+# Installation
 
 scMAGeCK is distributed through Bioconductor and is installed with
 `BiocManager`:
@@ -42,73 +90,159 @@ separate toolchain setup is required.
 library(scMAGeCK)
 ```
 
-## Usage
+# Input data
 
-### scmageck_rra
+scMAGeCK needs two inputs: which guides each cell carries, and the
+expression of each cell. The package includes a small example of both, a
+subset of a CROP-seq screen.
 
-```{r rra-example}
-### The BARCODE file holds the cell identity information produced by the
-### cell-identity collection step.
-BARCODE <- system.file("extdata", "barcode_rec.txt", package = "scMAGeCK")
+## Guide assignments: the barcode table
 
-### RDS may be a Seurat object, or the path to an RDS file holding one. The
-### dataset is expected to be normalised and scaled already.
-RDS <- system.file("extdata", "singles_dox_mki67_v3.RDS", package = "scMAGeCK")
-
-target_gene <- "MKI67"
-
-rra_result <- scmageck_rra(BARCODE = BARCODE, RDS = RDS, GENE = target_gene,
-                           LABEL = "dox_mki67", NEGCTRL = NULL,
-                           KEEPTMP = FALSE, PATHWAY = FALSE, SAVEPATH = NULL)
-```
-
-### scmageck_lr
-
-```{r lr-example}
-### scmageck_lr uses the same BARCODE file and object as above. P values are
-### estimated by permuting cell labels, so set a seed for reproducible output.
-set.seed(1)
-lr_result <- scmageck_lr(BARCODE = BARCODE, RDS = RDS,
-                         LABEL = "dox_scmageck_lr",
-                         NEGCTRL = "NonTargetingControlGuideForHuman",
-                         PERMUTATION = 1000, SAVEPATH = NULL, LAMBDA = 0.01)
-lr_score <- lr_result$score
-lr_score_pval <- lr_result$pvalue
-```
-
-
-## Output
-
-### scmageck_rra
-
-The scmageck_rra function will output the ranking and p values of each perturbed genes, using the RRA program in MAGeCK. Users familiar with the MAGeCK program may find it similar with the [gene_summary](https://sourceforge.net/p/mageck/wiki/output/#gene_summary_txt) output in MAGeCK.
-
-Here is the output of the call above:
-
-```{r rra-result}
-head(rra_result)
-```
-
-Explanations of each column are below:
+The guide assignments are a table with one row per guide detected in a cell,
+in a tab-separated file or a data frame:
 
 |Column|Content|
 |------|-------|
-|Row.names| Perturbed gene name|
-|items_in_group.low| The number of single-cells with each gene perturbed |
-|lo_value.low | The RRA score in negative selection (reducing the marker expression if this gene is perturbed). The RRA score uses a p value from rank order statistics to measure the degree of selection; the smaller score, the stronger the selection is. More information on the calculation of RRA score can be found in our original [MAGeCK](https://genomebiology.biomedcentral.com/articles/10.1186/s13059-014-0554-4) paper. |      
-|p.low  | The raw p-value (using permutation) of this gene in negative selection  |  
-|FDR.low | The false discovery rate of this gene in negative selection |
-|goodsgrna.low | The number of single-cells that passes the threshold and is considered in the RRA score calculation in negative selection|
-|items_in_group.high| The same as items_in_group.low: the number of single-cells with each gene perturbed) |
-|lo_value.high| The RRA score in positive selection (increasing the marker expression if this gene is perturbed)|      
-|p.high| The raw p-value (using permutation) of this gene in positive selection  |  
-|FDR.high| The false discovery rate of this gene in positive selection |
-|goodsgrna.high| The number of single-cells that passes the threshold and is considered in the RRA score calculation in positive selection|
+|`cell`|Cell name (cell barcode); must match the cell names of the expression object|
+|`barcode`|Guide ID|
+|`sgrna`|Guide sequence (optional)|
+|`gene`|Target gene of the guide; non-targeting controls have their own label|
+|`read_count`|Number of reads of the guide in the cell (optional)|
+|`umi_count`|Number of UMIs of the guide in the cell; used to pick the main guide of a cell|
 
+`cell`, `barcode`, `gene` and `umi_count` are required: `umi_count` is
+used by `scmageck_rra()`, `assign_cell_identity()`, `pre_processRDS()` and
+`scmageck_eff_estimate()`; only `scmageck_lr()` works without it. If no cell
+name of the barcode table matches the expression object, a trailing 10x
+Genomics suffix such as `-1` is removed from the barcode-table names. Cell
+names of the expression object are never changed, so a suffix that only the
+object has is not matched.
 
-### scmageck_lr
+Such a table is produced by the `cropseq_count.py` program for CROP-seq
+data (in the [scMAGeCK Bitbucket
+repository](https://bitbucket.org/weililab/scmageck)), and a guide-by-cell
+count matrix, for example from 10x Genomics feature barcoding, is converted
+into one with `guidematrix_to_triplet()`.
 
-`scmageck_lr` returns a list with three elements:
+```{r barcode}
+BARCODE <- system.file("extdata", "barcode_rec.txt", package = "scMAGeCK")
+bc_frame <- read.table(BARCODE, header = TRUE, as.is = TRUE)
+head(bc_frame)
+```
+
+The example has `r nrow(bc_frame)` guide records for
+`r length(unique(bc_frame$gene)) - 1` target genes and the non-targeting
+control `NonTargetingControlGuideForHuman`. Many cells carry more than one
+guide; the number of cells with 1, 2, ... guides is:
+
+```{r guides-per-cell}
+table(table(bc_frame$cell))
+```
+
+## Expression data
+
+The expression data are a Seurat object or a `SingleCellExperiment`, or the
+path of an `.rds` file that holds one:
+
+* A **Seurat object** has to be normalized (`NormalizeData()`) and, for the
+    default `SLOT = "scale.data"` of RRA and LR, scaled (`ScaleData()`). The
+    `assay` argument selects the Seurat assay (default: the default assay) and
+    `SLOT` the layer.
+* For a **`SingleCellExperiment`**, `assay` names the assay with the
+    log-normalized values (default `"logcounts"`), and raw counts are read from
+    the `"counts"` assay when there is one. See
+    [SingleCellExperiment input](#singlecellexperiment-input) below.
+
+The example is a Seurat object with the expression of 28 genes, already
+normalized and scaled:
+
+```{r object}
+RDS <- system.file("extdata", "singles_dox_mki67_v3.RDS",
+    package = "scMAGeCK")
+rds_object <- Seurat::UpdateSeuratObject(readRDS(RDS))
+rds_object
+```
+
+## Storing the guide assignments in the object
+
+Instead of passing the barcode table to every function, the guide
+assignments can be stored in the object: `assign_cell_identity()` writes the
+main guide of each cell to the `gene`, `sgrna` and `umi_count` columns of the
+cell metadata, and the functions then read them when `BARCODE = NULL`.
+With `ASSIGNMETHOD = "unique"` (the default), cells with several guides are
+labelled `"doublet"`; with `"largest"`, each cell gets the guide with the
+most UMIs.
+
+```{r assign}
+rds_object <- assign_cell_identity(bc_frame, rds_object,
+    ASSIGNMETHOD = "largest")
+head(rds_object[[c("gene", "sgrna", "umi_count")]])
+```
+
+This keeps one guide per cell. LR can use every guide of a cell, so pass the
+full barcode table to `scmageck_lr()`, or, for a `SingleCellExperiment`,
+store all guide counts in `altExp(sce, "sgRNA")` (see
+[below](#singlecellexperiment-input)).
+
+# Testing one marker gene with scMAGeCK-RRA
+
+`scmageck_rra()` tests every perturbed gene against the expression of a
+marker gene, here the proliferation marker MKI67. `NEGCTRL` can name the
+non-targeting controls, whose cells are then used as the null distribution;
+with `NEGCTRL = NULL`, as here, all cells are. No files are written unless
+`SAVEPATH` is set. The p values come from permutations, so set a seed for
+reproducible results.
+
+```{r rra-example}
+set.seed(1)
+rra_result <- scmageck_rra(BARCODE = BARCODE, RDS = rds_object,
+    GENE = "MKI67", NEGCTRL = NULL)
+head(rra_result)
+```
+
+The result is similar to the
+[gene_summary](https://sourceforge.net/p/mageck/wiki/output/#gene_summary_txt)
+output of MAGeCK, with one row per perturbed gene:
+
+|Column|Content|
+|------|-------|
+|target_gene|The marker gene tested (or `gene_set`, for a signature)|
+|Row.names|Perturbed gene|
+|items_in_group.low|Number of cells with the gene perturbed|
+|lo_value.low|RRA score in negative selection (perturbing the gene reduces the marker). The smaller the score, the stronger the selection; see the [MAGeCK paper](https://doi.org/10.1186/s13059-014-0554-4).|
+|p.low|Permutation p value in negative selection|
+|FDR.low|False discovery rate in negative selection|
+|goodsgrna.low|Number of cells that pass the threshold and are used for the RRA score in negative selection|
+|items_in_group.high, lo_value.high, p.high, FDR.high, goodsgrna.high|The same for positive selection (perturbing the gene increases the marker)|
+
+`GENE` can name several markers (`GENE = "MKI67,TP53"`), whose results are
+stacked with the `target_gene` column, and `SIGNATURE` a gene set file in GMT
+format (see [Gene signatures](#gene-signatures)).
+
+`selectPlot()` shows the perturbed genes that pass `CUTOFF` in each
+direction, with at least `QUALITY` cells:
+
+```{r rra-plot}
+selectPlot(RRA_re1 = rra_result, TYPE = "rra", CUTOFF = 0.05,
+    QUALITY = 10, ADJ = "fdr")
+```
+
+# Testing all genes with scMAGeCK-LR
+
+`scmageck_lr()` uses the same inputs. Here it uses every guide of each cell,
+from the barcode table; the non-targeting controls are merged into the
+intercept (`NegCtrl`). `LAMBDA` is the ridge penalty, and `PERMUTATION` the
+number of permutations for the p values.
+
+```{r lr-example}
+set.seed(1)
+lr_result <- scmageck_lr(BARCODE = BARCODE, RDS = rds_object,
+    NEGCTRL = "NonTargetingControlGuideForHuman", PERMUTATION = 1000,
+    LAMBDA = 0.01)
+names(lr_result)
+```
+
+`scmageck_lr()` returns a list with three elements:
 
 |Element|Description|
 |----|----------|
@@ -116,32 +250,176 @@ Explanations of each column are below:
 |`pvalue`|The permutation p value of each score, in the same layout as `score`.|
 |`regression_matrix`|The design matrix (`Xmat`, cells by perturbed genes) and expression matrix (`Ymat`, cells by expressed genes) used in the regression.|
 
-For example, the scores of the perturbed genes on a few marker genes are:
+For example, the scores of the perturbed genes on a few marker genes, and
+their p values, are:
 
 ```{r lr-result}
-marker_genes <- intersect(c("APC", "ARID1A", "TP53", "MKI67"),
-                          colnames(lr_score))
-head(lr_score[, c("Perturbedgene", marker_genes)])
-```
-
-Each row records the effects of perturbing one gene on the expression of the
-marker genes, and the matching p values are in `lr_score_pval`:
-
-```{r lr-pval}
-head(lr_score_pval[, c("Perturbedgene", marker_genes)])
+marker_genes <- c("Perturbedgene", "MKI67", "TP53", "PTEN")
+head(lr_result$score[, marker_genes])
+head(lr_result$pvalue[, marker_genes])
 ```
 
 If `SAVEPATH` is set to a directory, the two tables are also written there as
 tab-separated files named `<LABEL>_score.txt` and `<LABEL>_score_pval.txt`.
 
-## Contact us
+`selectPlot()` shows the significant perturbations for the genes in `GENE`:
+
+```{r lr-plot}
+selectPlot(GENE = "MKI67", lr_result = lr_result, TYPE = "lr",
+    CUTOFF = 0.05, ADJ = "fdr")
+```
+
+# Gene signatures {#gene-signatures}
+
+Both RRA and LR can test gene signatures instead of single genes: `SIGNATURE`
+is a gene set file in the [GMT
+format](https://software.broadinstitute.org/cancer/software/gsea/wiki/index.php/Data_formats),
+read by `read_gmt_file()`. The score of a signature in a cell is the mean of
+its genes.
+
+```{r signature}
+SIGNATURE <- system.file("extdata", "test_symbols.gmt.txt",
+    package = "scMAGeCK")
+read_gmt_file(SIGNATURE)[, 1:2]
+set.seed(1)
+sig_result <- scmageck_lr(BARCODE = BARCODE, RDS = rds_object,
+    NEGCTRL = "NonTargetingControlGuideForHuman", PERMUTATION = 1000,
+    SIGNATURE = SIGNATURE)
+head(sig_result$sig_result)
+```
+
+# Visualizing guides and expression
+
+`pre_processRDS()` adds the guide counts to a Seurat object as two assays,
+`sgRNA` (per target gene) and `sgRNA_guides` (per guide), and assigns the
+main guide of each cell. `featurePlot()` then shows the number of guides per
+cell (`TYPE = "Dis"`), the expression of a gene in the cells of one
+perturbation (`"Vln"` and `"ECDF"`), and where the cells of a perturbation
+lie in the UMAP embedding (`"Den"`). These two functions support Seurat
+objects only.
+
+Seurat replaces the underscores in the guide names with dashes, with a
+warning (hidden here).
+
+```{r feature-plot, warning=FALSE}
+demo <- pre_processRDS(BARCODE = BARCODE, RDS = rds_object)
+featurePlot(RDS = demo, BARCODE = BARCODE, TYPE = "Dis")
+featurePlot(RDS = demo, GENE = "MKI67", sgRNA = "TP53", TYPE = "Vln")
+featurePlot(RDS = demo, GENE = "MKI67", sgRNA = "TP53", TYPE = "ECDF")
+featurePlot(RDS = demo, sgRNA = "TP53", TYPE = "Den")
+```
+
+# Perturbation-response score
+
+Not every cell that carries a guide shows the effect of the perturbation.
+`scmageck_eff_estimate()` scores each cell in two steps: it finds the genes
+that differ between the cells of the perturbation and the control cells (the
+target genes), and then fits, by constrained least squares, how strongly each
+cell shows these changes. Here, the response of each cell to TP53 knockout:
+
+```{r eff}
+set.seed(1)
+eff_object <- scmageck_eff_estimate(rds_object, bc_frame,
+    perturb_gene = "TP53",
+    non_target_ctrl = "NonTargetingControlGuideForHuman")
+eff_object$target_gene_search_result$TP53$target_gene_list
+```
+
+The scores are in `eff_object$eff_matrix`, and in the `TP53_eff` column of the
+metadata of `eff_object$rds`, which by default contains the cells of the
+perturbation and the controls only. Most TP53 cells respond, and the control
+cells score close to 0:
+
+```{r eff-plot}
+scores <- eff_object$rds[[c("gene", "TP53_eff")]]
+boxplot(TP53_eff ~ gene, data = scores, ylab = "TP53 response score",
+    xlab = "")
+```
+
+`scmageck_eff_estimate()` regularizes the scores with `lambda`.
+`scmageck_best_lambda()` helps choose it: it relabels some control cells as a
+pseudo-perturbation, which should have no effect, and reports, for each
+`lambda`, the fraction of them with a score above 0.5, that is, classified
+as perturbed (the false positive rate). Large values of `lambda` shrink the scores of the pseudo-perturbation
+to 0, which the function reports with warnings (hidden here); choose the
+smallest `lambda` whose false positive rate is acceptable.
+
+```{r best-lambda, warning=FALSE}
+set.seed(1)
+lambda_df <- scmageck_best_lambda(rds_object, bc_frame,
+    non_target_ctrl = "NonTargetingControlGuideForHuman",
+    lambda_seq = 10^seq(-2, 2, length = 5), pseudogene_num = 100)
+lambda_df
+```
+
+# SingleCellExperiment input {#singlecellexperiment-input}
+
+`scmageck_rra()`, `scmageck_lr()`, `scmageck_eff_estimate()`,
+`scmageck_best_lambda()`, `assign_cell_identity()` and
+`guidematrix_to_triplet()` accept a `SingleCellExperiment` as well. As an
+example, we convert the Seurat object:
+
+```{r sce}
+library(SingleCellExperiment)
+sce <- Seurat::as.SingleCellExperiment(
+    Seurat::UpdateSeuratObject(readRDS(RDS)))
+sce
+```
+
+Guide counts can be stored in an alternative experiment named `sgRNA`, with a
+guide-by-cell `counts` assay and the target gene of each guide in the
+`rowData` column `gene`. Unlike the metadata columns written by
+`assign_cell_identity()`, this keeps every guide of every cell:
+
+```{r sce-guides}
+bc_sce <- bc_frame
+bc_sce$cell <- sub("-1$", "", bc_sce$cell)
+bc_sce <- bc_sce[bc_sce$cell %in% colnames(sce), ]
+guides <- unique(bc_sce$barcode)
+guide_counts <- Matrix::sparseMatrix(
+    i = match(bc_sce$barcode, guides), j = match(bc_sce$cell, colnames(sce)),
+    x = bc_sce$umi_count, dims = c(length(guides), ncol(sce)),
+    dimnames = list(guides, colnames(sce)))
+sgrna <- SingleCellExperiment(assays = list(counts = guide_counts))
+rowData(sgrna)$gene <- bc_sce$gene[match(guides, bc_sce$barcode)]
+altExp(sce, "sgRNA") <- sgrna
+```
+
+With `BARCODE = NULL`, the guide assignments are then read from the object.
+LR on the `logcounts` assay gives the same results as on the `data` layer of
+the Seurat object:
+
+```{r sce-lr}
+set.seed(1)
+lr_sce <- scmageck_lr(RDS = sce, NEGCTRL = "NonTargetingControlGuideForHuman",
+    PERMUTATION = 1000)
+set.seed(1)
+lr_seurat <- scmageck_lr(BARCODE = BARCODE, RDS = rds_object,
+    NEGCTRL = "NonTargetingControlGuideForHuman", PERMUTATION = 1000,
+    SLOT = "data")
+all.equal(lr_sce$score, lr_seurat$score)
+```
+
+For the target gene search of `scmageck_eff_estimate()`, give the base of the
+log-normalized values with `log_base`: 2 (the default) for
+`scuttle::logNormCounts()`, and `exp(1)` for values normalized by Seurat, as
+here. The scores are returned in the `colData` of the object:
+
+```{r sce-eff}
+set.seed(1)
+eff_sce <- scmageck_eff_estimate(sce, perturb_gene = "TP53",
+    non_target_ctrl = "NonTargetingControlGuideForHuman",
+    log_base = exp(1))
+summary(eff_sce$rds$TP53_eff)
+```
+
+# Contact us
+
 Questions? Comments? Open an issue on the
-[scMAGeCK issue tracker](https://github.com/weili-lab/scMAGeCK/issues), or join
-the [MAGeCK Google group](https://groups.google.com/forum/?hl=en#!forum/mageck).
+[scMAGeCK issue tracker](https://github.com/weili-lab/scMAGeCK/issues), or
+join the [MAGeCK Google group](https://groups.google.com/forum/?hl=en#!forum/mageck).
 
-Any advice and suggestions will be greatly appreciated.
-
-## Session info
+# Session info
 
 ```{r session-info}
 sessionInfo()

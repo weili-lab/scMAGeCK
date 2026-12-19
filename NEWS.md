@@ -1,3 +1,33 @@
+# scMAGeCK 0.99.5
+
+Bioconductor review, round 2: vignette, examples and wrap-up.
+
+* Vignette rewritten as a narrative workflow: the input data (barcode table
+  format, expected state of the Seurat or SingleCellExperiment object,
+  storing guide assignments in the object), RRA and LR with their output,
+  gene signatures, `pre_processRDS()` and `featurePlot()`, `selectPlot()`,
+  the perturbation-response score (`scmageck_eff_estimate()`,
+  `scmageck_best_lambda()`) and SingleCellExperiment input; and a comparison
+  with Mixscape and sceptre.
+* Examples: no more `\donttest{}`; the examples of `featurePlot()`,
+  `selectPlot()`, `scmageck_eff_estimate()` and `scmageck_best_lambda()` run
+  on the example data in a few seconds. The `scmageck_eff_estimate()`
+  example no longer uses the deprecated `assay_for_cor`.
+* `selectPlot(TYPE = "lr")` found no gene in a `scmageck_lr()` result (the
+  columns were read with a `score.` prefix), and would have plotted the
+  `NegCtrl` intercept as a perturbation. Both fixed; the single-gene plot no
+  longer triggers a ggplot2 warning.
+* `read_gmt_file()` splits lines on tabs only (descriptions may contain
+  spaces), keeps a matrix for a single gene set, no longer prints "Read N
+  items", and stops with a clear error for an empty file.
+* Seurat objects are passed to `UpdateSeuratObject()` only when they were
+  saved with an older SeuratObject version, which avoids repeated, verbose
+  updates.
+* The package help page cites the scMAGeCK paper (Genome Biology 2020).
+* BiocCheck style notes: R code restyled with 4-space indents and `<-`
+  assignment; no `paste()` in conditions, no `1:n`, no tabs. Remaining
+  notes: 13 functions longer than 50 lines and long lines.
+
 # scMAGeCK 0.99.4
 
 Bioconductor review, round 2: SingleCellExperiment support.

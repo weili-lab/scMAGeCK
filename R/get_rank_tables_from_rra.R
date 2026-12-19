@@ -12,13 +12,15 @@
 # Returns a data frame with one row per gene and the columns
 # items_in_group, lo_value, p, FDR and goodsgrna, suffixed .low and .high
 # when both directions are tested; NULL if fewer than 3 cells are assigned.
-get_rank_tables_from_rra <- function(rankexp, bc_dox_u, pcutoff = 0.3,
+get_rank_tables_from_rra <- function(
+    rankexp, bc_dox_u, pcutoff = 0.3,
     negctrlgenelist = "NonTargetingControlGuideForHuman", negsel = TRUE,
-    possel = TRUE) {
+    possel = TRUE
+) {
     rankexp <- rankexp[names(rankexp) %in% rownames(bc_dox_u) &
         !is.na(bc_dox_u[names(rankexp), "barcode"])]
     if (length(rankexp) < 3) {
-        message("Error: cannot find enough cells.")
+        message("Cannot find enough cells; skipped.")
         return(NULL)
     }
     rankexp <- sort(rankexp)
@@ -39,26 +41,33 @@ get_rank_tables_from_rra <- function(rankexp, bc_dox_u, pcutoff = 0.3,
     if (!is.null(negctrlgenelist)) {
         control_items <- which(gene %in% negctrlgenelist)
         control_items <- control_items[order(item_name[control_items],
-            method = "radix")]
+            method = "radix"
+        )]
         skip_group <- group_name %in% negctrlgenelist
         if (length(control_items) == 0) {
             warning("No cells of the negative control gene(s) ",
                 paste(negctrlgenelist, collapse = ", "),
-                " found; using a uniform null distribution.", call. = FALSE)
+                " found; using a uniform null distribution.",
+                call. = FALSE
+            )
         }
     }
 
     run_one <- function(values) {
-        res <- rra_core(values, member_item, member_group, length(group_name),
-            control_items, skip_group, pcutoff, 10000L)
+        res <- rra_core(
+            values, member_item, member_group, length(group_name),
+            control_items, skip_group, pcutoff, 10000L
+        )
         # genes made only of control cells are not reported
         keep <- res$controlsgs < res$items_in_group
         # values are rounded as in the RRA output file of earlier versions
-        frame <- data.frame(items_in_group = res$items_in_group,
+        frame <- data.frame(
+            items_in_group = res$items_in_group,
             lo_value = as.numeric(sprintf("%.4e", res$lo_value)),
             p = as.numeric(sprintf("%.4e", res$p)),
             FDR = as.numeric(sprintf("%f", res$FDR)),
-            goodsgrna = res$goodsgrna, row.names = group_name)[keep, ]
+            goodsgrna = res$goodsgrna, row.names = group_name
+        )[keep, ]
         frame[order(frame$lo_value), ]
     }
     if (negsel) {

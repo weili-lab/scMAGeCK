@@ -15,8 +15,10 @@ match_cell_names <- function(cells, obj_cells) {
     if (any(cells %in% obj_cells)) {
         return(cells)
     }
-    message("Cell names in expression matrix and barcode file do not match. ",
-        "Try to remove possible trailing \"-1\"s...")
+    message(
+        "Cell names in expression matrix and barcode file do not match. ",
+        "Try to remove possible trailing \"-1\"s..."
+    )
     stripped <- sub("-\\d$", "", cells)
     if (!any(stripped %in% obj_cells)) {
         stop("No cell names match in expression matrix and barcode file.")
@@ -30,6 +32,6 @@ utils::globalVariables(c(
     "Expression", "FDR", "Type", "cell", "dim_1", "dim_2", "cor_ctrl",
     "cor_target", "gene", "genes", "index", "label", "level", "markers",
     "ncell", "nscore", "number_gRNA", "p.high", "p.low", "padj",
-    "pscore", "sel_score1", "sel_score2",
+    "LR_score", "pscore", "sel_score1", "sel_score2",
     "seurat_clusters", "sgRNA", "targetobj"
 ))
