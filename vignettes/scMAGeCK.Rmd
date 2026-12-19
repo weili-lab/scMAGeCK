@@ -108,10 +108,16 @@ in a tab-separated file or a data frame:
 |`sgrna`|Guide sequence (optional)|
 |`gene`|Target gene of the guide; non-targeting controls have their own label|
 |`read_count`|Number of reads of the guide in the cell (optional)|
-|`umi_count`|Number of UMIs of the guide in the cell; used to pick the main guide of a cell (`ASSIGNMETHOD = "largest"`)|
+|`umi_count`|Number of UMIs of the guide in the cell; used to pick the main guide of a cell|
 
-Only `cell`, `barcode` and `gene` are required. A 10x Genomics `-1` suffix
-on the cell names of only one of the two inputs is matched automatically.
+`cell`, `barcode`, `gene` and `umi_count` are required: `umi_count` is
+used by `scmageck_rra()`, `assign_cell_identity()`, `pre_processRDS()` and
+`scmageck_eff_estimate()`; only `scmageck_lr()` works without it. If no cell
+name of the barcode table matches the expression object, a trailing 10x
+Genomics suffix such as `-1` is removed from the barcode-table names. Cell
+names of the expression object are never changed, so a suffix that only the
+object has is not matched.
+
 Such a table is produced by the `cropseq_count.py` program for CROP-seq
 data (in the [scMAGeCK Bitbucket
 repository](https://bitbucket.org/weililab/scmageck)), and a guide-by-cell
@@ -333,8 +339,8 @@ boxplot(TP53_eff ~ gene, data = scores, ylab = "TP53 response score",
 `scmageck_eff_estimate()` regularizes the scores with `lambda`.
 `scmageck_best_lambda()` helps choose it: it relabels some control cells as a
 pseudo-perturbation, which should have no effect, and reports, for each
-`lambda`, the fraction of them with a non-zero score (the false positive
-rate). Large values of `lambda` shrink the scores of the pseudo-perturbation
+`lambda`, the fraction of them with a score above 0.5, that is, classified
+as perturbed (the false positive rate). Large values of `lambda` shrink the scores of the pseudo-perturbation
 to 0, which the function reports with warnings (hidden here); choose the
 smallest `lambda` whose false positive rate is acceptable.
 

@@ -148,8 +148,8 @@ SingleCellExperiment).
 \examples{
     # the barcode table and the Seurat object of the example data; a guide
     # matrix can be converted into a barcode table with
-    # guidematrix_to_triplet(). Cell names that differ only by a 10x "-1"
-    # suffix are matched automatically.
+    # guidematrix_to_triplet(). If no cell names match, a 10x "-1" suffix is
+    # removed from the cell names of the barcode table.
     BARCODE <- system.file("extdata", "barcode_rec.txt", package = "scMAGeCK")
     bc_frame <- read.table(BARCODE, header = TRUE, as.is = TRUE)
     RDS <- system.file("extdata", "singles_dox_mki67_v3.RDS",

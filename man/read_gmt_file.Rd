@@ -6,7 +6,7 @@ Read a gene set file in GMT format
 \description{
 Read a gene set file in the Broad Institute GMT format, where each line
 describes one gene set (name, description, followed by its member genes,
-tab-separated), and return it as a data frame.
+tab-separated), and return it as a character matrix.
 }
 \usage{
 read_gmt_file(gmt_path)
@@ -17,9 +17,10 @@ Path to a gene set file in GMT format.
 }
 }
 \value{
-    A data frame with one row per gene set; the first column is the gene set
-    name and the remaining columns are its member genes (padded with empty
-    strings for sets with fewer genes).
+    A character matrix with one column per gene set, named after the set,
+    and one row per member position (\code{V3}, \code{V4}, ...). Sets with
+    fewer genes are padded with empty strings. The description field of the
+    GMT file is dropped.
 }
 \examples{
     gmt <- system.file("extdata", "test_symbols.gmt.txt", package = "scMAGeCK")
