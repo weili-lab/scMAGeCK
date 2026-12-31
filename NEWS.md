@@ -1,3 +1,11 @@
+# scMAGeCK 0.99.6
+
+* Vignette: new section "Guide counts in a SingleCellExperiment" that
+  documents the layout of `altExp(sce, "sgRNA")` (guide IDs as row names, a
+  `counts` assay, the target gene of each guide in `rowData()$gene`), which
+  functions read it, and that it takes precedence over the `colData`
+  assignments written by `assign_cell_identity()`.
+
 # scMAGeCK 0.99.5
 
 Bioconductor review, round 2: vignette, examples and wrap-up.
