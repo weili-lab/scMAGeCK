@@ -9,6 +9,8 @@
   also matches a column whose name starts with "gene" (such as `geneID`), so
   an object without a `gene` column could silently use another column as the
   guide assignments. It now requires the exact `gene` column, as documented.
+* New `inst/CITATION` file: `citation("scMAGeCK")` now cites the scMAGeCK
+  paper (Yang et al., Genome Biology 2020).
 
 # scMAGeCK 0.99.5
 

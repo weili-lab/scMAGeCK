@@ -1,0 +1,24 @@
+bibentry(
+    bibtype = "Article",
+    header = "To cite scMAGeCK in publications, please use:",
+    title = paste(
+        "scMAGeCK links genotypes with multiple phenotypes in single-cell",
+        "CRISPR screens"
+    ),
+    author = c(
+        person("Lin", "Yang"),
+        person("Yuqing", "Zhu"),
+        person("Hua", "Yu"),
+        person("Xiaolong", "Cheng"),
+        person("Sitong", "Chen"),
+        person("Yulan", "Chu"),
+        person("He", "Huang"),
+        person("Jin", "Zhang"),
+        person("Wei", "Li")
+    ),
+    journal = "Genome Biology",
+    year = "2020",
+    volume = "21",
+    pages = "19",
+    doi = "10.1186/s13059-020-1928-4"
+)
