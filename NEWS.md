@@ -5,6 +5,10 @@
   `counts` assay, the target gene of each guide in `rowData()$gene`), which
   functions read it, and that it takes precedence over the `colData`
   assignments written by `assign_cell_identity()`.
+* `scmageck_best_lambda()` read the `gene` metadata column with `$`, which
+  also matches a column whose name starts with "gene" (such as `geneID`), so
+  an object without a `gene` column could silently use another column as the
+  guide assignments. It now requires the exact `gene` column, as documented.
 
 # scMAGeCK 0.99.5
 
