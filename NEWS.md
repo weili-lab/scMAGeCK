@@ -9,6 +9,9 @@
   also matches a column whose name starts with "gene" (such as `geneID`), so
   an object without a `gene` column could silently use another column as the
   guide assignments. It now requires the exact `gene` column, as documented.
+* Vignette: the comparison with Mixscape and sceptre no longer calls them
+  Bioconductor or CRAN packages (sceptre is installed from GitHub) and says
+  where each is available.
 * New `inst/CITATION` file: `citation("scMAGeCK")` now cites the scMAGeCK
   paper (Yang et al., Genome Biology 2020).
 

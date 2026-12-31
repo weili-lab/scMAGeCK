@@ -53,19 +53,19 @@ and has three modules:
 
 ## How scMAGeCK relates to other tools
 
-Several Bioconductor and CRAN packages analyse single-cell CRISPR screens;
-they answer related but different questions, and can be used together:
+Other R tools for single-cell CRISPR screens answer related but different
+questions, and can be used together:
 
-* **Mixscape** (in Seurat; Papalexi et al., *Nature Genetics* 2021) first
-    removes technical and biological variation shared with nearby control
-    cells, then classifies each targeted cell as perturbed or not perturbed
-    ("escaping") with a mixture model, and visualizes the perturbations.
-    scMAGeCK's perturbation-response score addresses the same heterogeneity
-    with a continuous score rather than a binary call.
-* **sceptre** (Barry et al., *Genome Biology* 2021 and 2024) tests
-    perturbation-gene pairs with a negative binomial model combined with
-    resampling of the guide assignments, with an emphasis on well-calibrated
-    p values at both low and high MOI.
+* **Mixscape** (part of Seurat, on CRAN; Papalexi et al., *Nature Genetics*
+    2021) first removes technical and biological variation shared with nearby
+    control cells, then classifies each targeted cell as perturbed or not
+    perturbed ("escaping") with a mixture model, and visualizes the
+    perturbations. scMAGeCK's perturbation-response score addresses the same
+    heterogeneity with a continuous score rather than a binary call.
+* **sceptre** (installed from GitHub; Barry et al., *Genome Biology* 2021 and
+    2024) tests perturbation-gene pairs with a negative binomial model
+    combined with resampling of the guide assignments, with an emphasis on
+    well-calibrated p values at both low and high MOI.
 * **scMAGeCK** offers a rank-based test of a chosen marker or signature
     (RRA), a joint model of all perturbations and genes that handles cells
     with several guides (LR), and a per-cell perturbation-response score.
