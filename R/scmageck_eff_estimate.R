@@ -33,7 +33,7 @@ scmageck_eff_estimate <- function(rds_object, bc_frame = NULL, perturb_gene, non
     rds_used <- rds_object
     if (subset_rds) {
         rds_object <- assign_cell_identity(bc_subset, rds_object, ASSIGNMETHOD = "largest")
-        meta_gene <- .sc_meta(rds_object)$gene
+        meta_gene <- .sc_meta(rds_object)[["gene"]]
         rds_used <- .sc_subset_cells(
             rds_object,
             colnames(rds_object)[meta_gene %in% c(perturb_gene, non_target_ctrl)]

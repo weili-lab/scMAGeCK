@@ -20,6 +20,21 @@ test_that("assign_cell_identity matches barcode names with a -1 suffix", {
         "should be one of")
 })
 
+test_that("scmageck_best_lambda needs an exact 'gene' metadata column", {
+    # `$` on a data frame matches a prefix: a 'geneID' column must not be
+    # taken for the guide assignments
+    d <- simulate_seurat(n_cells = 60)
+    obj <- d$obj
+    expect_null(obj@meta.data[["gene"]])
+    obj$geneID <- "NTC"
+    expect_error(
+        suppressWarnings(suppressMessages(scmageck_best_lambda(obj,
+            d$barcode, non_target_ctrl = "NTC", lambda_seq = 1,
+            pseudogene_num = 20))),
+        "No 'gene' column"
+    )
+})
+
 test_that("scmageck_best_lambda returns a false positive rate per lambda", {
     d <- simulate_seurat(n_cells = 60)
     obj <- suppressMessages(assign_cell_identity(d$barcode, d$obj))

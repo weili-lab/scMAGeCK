@@ -16,7 +16,7 @@ scmageck_best_lambda <- function(
 
     # relabel randomly chosen cells that express non-targeting controls as a
     # pseudogene: any effect estimated for it is a false positive
-    meta_gene <- .sc_meta(rds_object)$gene
+    meta_gene <- .sc_meta(rds_object)[["gene"]]
     if (is.null(meta_gene)) {
         stop(
             "No 'gene' column in the object metadata; run assign_cell_identity() ",
@@ -53,7 +53,7 @@ scmageck_best_lambda <- function(
             assay = assay, log_base = log_base, lambda = lambda
         )
         meta <- .sc_meta(eff_object$rds)
-        eff <- meta[which(meta$gene == perturb_gene), paste0(perturb_gene, "_eff")]
+        eff <- meta[which(meta[["gene"]] == perturb_gene), paste0(perturb_gene, "_eff")]
         # fraction of pseudogene cells classified as knocked out
         mean(eff > 0.5, na.rm = TRUE)
     }, numeric(1))

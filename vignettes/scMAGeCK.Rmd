@@ -53,19 +53,19 @@ and has three modules:
 
 ## How scMAGeCK relates to other tools
 
-Several Bioconductor and CRAN packages analyse single-cell CRISPR screens;
-they answer related but different questions, and can be used together:
+Other R tools for single-cell CRISPR screens answer related but different
+questions, and can be used together:
 
-* **Mixscape** (in Seurat; Papalexi et al., *Nature Genetics* 2021) first
-    removes technical and biological variation shared with nearby control
-    cells, then classifies each targeted cell as perturbed or not perturbed
-    ("escaping") with a mixture model, and visualizes the perturbations.
-    scMAGeCK's perturbation-response score addresses the same heterogeneity
-    with a continuous score rather than a binary call.
-* **sceptre** (Barry et al., *Genome Biology* 2021 and 2024) tests
-    perturbation-gene pairs with a negative binomial model combined with
-    resampling of the guide assignments, with an emphasis on well-calibrated
-    p values at both low and high MOI.
+* **Mixscape** (part of Seurat, on CRAN; Papalexi et al., *Nature Genetics*
+    2021) first removes technical and biological variation shared with nearby
+    control cells, then classifies each targeted cell as perturbed or not
+    perturbed ("escaping") with a mixture model, and visualizes the
+    perturbations. scMAGeCK's perturbation-response score addresses the same
+    heterogeneity with a continuous score rather than a binary call.
+* **sceptre** (installed from GitHub; Barry et al., *Genome Biology* 2021 and
+    2024) tests perturbation-gene pairs with a negative binomial model
+    combined with resampling of the guide assignments, with an emphasis on
+    well-calibrated p values at both low and high MOI.
 * **scMAGeCK** offers a rank-based test of a chosen marker or signature
     (RRA), a joint model of all perturbations and genes that handles cells
     with several guides (LR), and a per-cell perturbation-response score.
@@ -181,8 +181,31 @@ head(rds_object[[c("gene", "sgrna", "umi_count")]])
 
 This keeps one guide per cell. LR can use every guide of a cell, so pass the
 full barcode table to `scmageck_lr()`, or, for a `SingleCellExperiment`,
-store all guide counts in `altExp(sce, "sgRNA")` (see
-[below](#singlecellexperiment-input)).
+store all guide counts in the object as described next.
+
+## Guide counts in a SingleCellExperiment {#sce-guide-layout}
+
+A `SingleCellExperiment` can hold every guide of every cell in an
+alternative experiment. scMAGeCK uses this layout:
+
+|Element|Content|
+|-------|-------|
+|`altExp(sce, "sgRNA")`|A `SingleCellExperiment` (or `SummarizedExperiment`) named `sgRNA`, with one row per guide and the same cells as columns as `sce`|
+|row names|Guide IDs (the `barcode` column of the barcode table)|
+|assay `counts`|Guide-by-cell counts, usually UMIs. A non-zero count means the guide was detected in the cell; the count is used as its `umi_count`, for example to pick the main guide of a cell|
+|`rowData(altExp(sce, "sgRNA"))$gene`|Target gene of each guide. Non-targeting controls carry the label passed as `NEGCTRL` or `non_target_ctrl`|
+
+With `BARCODE = NULL` (or `bc_frame = NULL`), `scmageck_rra()`,
+`scmageck_lr()`, `scmageck_eff_estimate()` and `assign_cell_identity()`
+convert this alternative experiment into a barcode table.
+`scmageck_best_lambda()` reads it too, but picks its control cells from the
+`gene` column of `colData`, so run `assign_cell_identity()` first. When both
+the alternative experiment and the `gene`/`sgrna` `colData` columns written
+by `assign_cell_identity()` are present, the alternative experiment is used.
+Other assays in it are ignored, and an error is raised if the `counts` assay
+or the `gene` column is missing. The [SingleCellExperiment
+input](#singlecellexperiment-input) section below builds it from the example
+barcode table.
 
 # Testing one marker gene with scMAGeCK-RRA
 
@@ -366,10 +389,9 @@ sce <- Seurat::as.SingleCellExperiment(
 sce
 ```
 
-Guide counts can be stored in an alternative experiment named `sgRNA`, with a
-guide-by-cell `counts` assay and the target gene of each guide in the
-`rowData` column `gene`. Unlike the metadata columns written by
-`assign_cell_identity()`, this keeps every guide of every cell:
+We store the guide counts in `altExp(sce, "sgRNA")`, in the layout described
+in [Guide counts in a SingleCellExperiment](#sce-guide-layout), from the
+example barcode table:
 
 ```{r sce-guides}
 bc_sce <- bc_frame
